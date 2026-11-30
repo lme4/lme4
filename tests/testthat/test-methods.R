@@ -189,7 +189,7 @@ test_that("anova() of glmer+glm models", {
                     sleepstudy, REML = FALSE)
     expect_warning(
       anova(m_small, m_worse),
-      "m_worse has a lower logLik.*than m_small.*1 additional parameter\\..*Check model convergence.*likelihood ratio tests\\)\\.$"
+      "m_worse has a lower logLik.*despite having 1 additional parameter.*if models are nested.*likelihood ratio tests\\)\\.$"
     )
 
     ## plural "parameters" and REML note when refit = FALSE on REML models
@@ -198,7 +198,7 @@ test_that("anova() of glmer+glm models", {
                          sleepstudy, REML = TRUE)
     expect_warning(
       anova(m_small_reml, m_worse_reml, refit = FALSE),
-      "m_worse_reml has a lower logLik.*2 additional parameters.*if models are nested.*REML-fitted"
+      "m_worse_reml has a lower logLik.*despite having 2 additional parameters.*if models are nested.*REML-fitted"
     )
 
     ## multiple failing comparisons in a single anova() call
@@ -210,7 +210,7 @@ test_that("anova() of glmer+glm models", {
     )
     expect_warning(
       anova(m_small, m_worse, m_good_big, m_worse_big),
-      "m_worse has a lower logLik.*1 additional parameter; m_worse_big has a lower logLik.*2 additional parameters.*Check model convergences"
+      "m_worse has a lower logLik.*despite having 1 additional parameter; m_worse_big has a lower logLik.*despite having 2 additional parameters.*Check model convergences"
     )
 
     ## no warning for properly nested models or equal-npar comparisons (even if logLik drops)
