@@ -381,7 +381,11 @@ profile.merMod <- function(fitted,
                 ## optimization on `par` scale (not `theta`)
                 ores <- optwrap(optimizer, par = paropt, fn = mkdevfun(rho, 0L),
                                 ## FIXME: do we need to extend this for GLMMs?
-                                lower = fitted@lower)
+                                ## the upper bound matters for structured
+                                ## covariances (e.g. |rho| <= 1); without it the
+                                ## optimizer can step outside the parameter space
+                                ## and leave NaNs in the predictor state
+                                lower = getLower(fitted), upper = getUpper(fitted))
                 ## this optimization is done on the ORIGINAL
                 ##   `par` scale (i.e. not the sigma/corr scale)
                 fv <- ores$fval
