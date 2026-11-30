@@ -184,8 +184,7 @@ test_that("anova() of glmer+glm models", {
 
   test_that("warn when logLik decreases as npar increases: #1033", {
     m_small <- lmer(Reaction ~ Days + (1 | Subject), sleepstudy, REML = FALSE)
-    ## m_worse is not a 'true' parent of m_small, but has worse logLik which
-    ## is enough for the purpose of this test.
+    ## m_worse is not nested with m_small, but its lower logLik suffices for testing
     m_worse <- lmer(Reaction ~ I(Days == 0) + I(Days == 1) + (1 | Subject),
                     sleepstudy, REML = FALSE)
     expect_warning(
