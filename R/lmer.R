@@ -613,7 +613,7 @@ anovaLmer <- function(object, ..., refit = TRUE, model.names=NULL) {
                     ". Check model ", conv_word, " if models are nested ",
                     "(they must be for likelihood ratio tests", reml_note, ").")
         }
-        chisq <- 2 * pmax(0, c(NA_real_, dllk))
+        chisq <- c(NA_real_, 2*pmax(0, dllk))
         dfChisq <- c(NA_integer_, dnpar)
         val <- data.frame(npar = npar,
                           ## afraid to swap in vapply here; wondering
