@@ -9,7 +9,9 @@
 \alias{family.merMod}
 \alias{fitted.merMod}
 \alias{formula.merMod}
+\alias{glmerMod}
 \alias{glmerMod-class}
+\alias{lmerMod}
 \alias{lmerMod-class}
 \alias{logLik.merMod}
 \alias{merMod}
@@ -19,6 +21,7 @@
 \alias{ngrps.merMod}
 \alias{nobs.merMod}
 \alias{nobs}
+\alias{nlmerMod}
 \alias{nlmerMod-class}
 \alias{print.merMod}
 \alias{show,merMod-method}
@@ -125,6 +128,12 @@ REMLcrit(object)
 \section{Objects from the Class}{
   Objects of class \code{merMod} are created by calls to
   \code{\link{lmer}}, \code{\link{glmer}} or \code{\link{nlmer}}.
+
+  The fitted classes \code{lmerMod}, \code{glmerMod}, and \code{nlmerMod}
+  inherit from \code{merMod}. Use \code{\link[utils]{methods}(class = "merMod")}
+  to list methods registered for the common superclass. You can open this
+  help page by looking up the fitted class directly, for example with
+  \code{help("lmerMod")}.
 }
 \section{S3 methods}{
 The following S3 methods with arguments given above exist (this list is currently not complete):
@@ -157,7 +166,11 @@ The following S3 methods with arguments given above exist (this list is currentl
   \item{\code{model.frame}:}{returns the \code{frame} slot of \code{\linkS4class{merMod}}.}
   \item{\code{model.matrix}:}{returns the fixed effects model matrix.}
   \item{\code{nobs}, \code{ngrps}:}{Number of observations and vector of
-    the numbers of levels in each grouping factor.  See \code{\link{ngrps}}.}
+    the numbers of levels in each grouping factor.  For LMMs and GLMMs,
+    \code{nobs} drops observations with zero prior weight (matching
+    \code{\link[stats]{nobs}} for \code{lm}/\code{glm}); for NLMMs
+    (\code{nlmer}), zero-weight observations are currently still included.
+    See \code{\link{ngrps}}.}
    \item{\code{update}:}{See \code{\link{update}}.}
  }
 }
