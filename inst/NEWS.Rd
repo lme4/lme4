@@ -27,6 +27,12 @@
   }
   \subsection{BUG FIXES}{
     \itemize{
+      \item \code{profile()} of the fixed effects of an \code{lmer} fit
+      with a structured covariance (\code{cs}, \code{ar1}, \code{toep})
+      no longer fails with "objective in x0 returns NA": the upper
+      bounds on the covariance parameters (e.g. \eqn{|\rho| \le 1}) are
+      now passed to the optimizer, which previously could step outside
+      the parameter space.
       \item \code{simulate()} with a \code{re.form} that omits some
       random-effects terms now draws each omitted term from its own
       estimated covariance matrix. Previously the omitted terms were

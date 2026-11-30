@@ -930,3 +930,40 @@ test_that("toep() terms can be fitted", {
             cbpp, family = binomial))
   expect_s4_class(getReCovs(g1)[[1]], "Covariance.toep")
 })
+
+## profile() and confint() for toep() terms: slow, so only at testLevel > 1
+## (profile once, then reuse the profile object for confint())
+testLevel <- if (nzchar(s <- Sys.getenv("LME4_TEST_LEVEL"))) as.numeric(s) else 1
+if (testLevel > 1) {
+  test_that("profile() and confint() work for toep() terms", {
+    set.seed(1)
+    ss <- sleepstudy[sleepstudy$Days < 3, ]
+    ss <- rbind(ss, transform(ss, Reaction = Reaction + rnorm(nrow(ss), sd = 10)))
+    ss$f <- factor(ss$Days)
+    m <- lmer(Reaction ~ 1 + toep(0 + f | Subject, hom = TRUE), ss,
+              REML = FALSE)
+    p <- suppressWarnings(profile(m))
+    expect_s3_class(p, "thpr")
+    ## 1 sd + 2 partial autocorrelations + sigma + 1 fixed effect
+    expect_equal(sort(unique(as.character(p$.par))),
+                 sort(c(".sig01", ".sig02", ".sig03", ".sigma", "(Intercept)")))
+    ci <- confint(p)
+    expect_equal(rownames(ci), c(".sig01", ".sig02", ".sig03", ".sigma", "(Intercept)"))
+    expect_true(all(is.finite(ci)))
+    expect_true(all(ci[, 1] < ci[, 2]))
+    ## intervals bracket the MLE (the zeta == 0 point of each profile);
+    ## partial autocorrelations stay in [-1, 1]
+    mle <- function(p, ci) vapply(rownames(ci), function (nm) {
+        d <- p[p$.par == nm, ]
+        d[[nm]][which.min(abs(d$.zeta))]
+    }, 0)
+    expect_true(all(ci[, 1] <= mle(p, ci) & mle(p, ci) <= ci[, 2]))
+    expect_true(all(abs(ci[2:3, ]) <= 1))
+    ## the heterogeneous model profiles too, and its intervals also bracket the MLE
+    m2 <- lmer(Reaction ~ 1 + toep(0 + f | Subject), ss, REML = FALSE)
+    p2 <- suppressWarnings(profile(m2))
+    ci2 <- confint(p2)
+    expect_equal(nrow(ci2), getParLength(m2) + 2L)
+    expect_true(all(ci2[, 1] <= mle(p2, ci2) & mle(p2, ci2) <= ci2[, 2]))
+  })
+}
