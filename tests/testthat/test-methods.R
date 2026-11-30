@@ -182,6 +182,45 @@ test_that("anova() of glmer+glm models", {
     expect_true(all(is.na(aa[["Pr(>Chisq)"]])))
   })
 
+  test_that("warn when logLik decreases as npar increases: #1033", {
+    m_small <- lmer(Reaction ~ Days + (1 | Subject), sleepstudy, REML = FALSE)
+    ## m_worse is not a 'true' parent of m_small, but has worse logLik which
+    ## is enough for the purpose of this test.
+    m_worse <- lmer(Reaction ~ I(Days == 0) + I(Days == 1) + (1 | Subject),
+                    sleepstudy, REML = FALSE)
+    expect_warning(
+      anova(m_small, m_worse),
+      "m_worse has a lower logLik \\(diff = -[0-9.]+\\) than m_small, despite having 1 additional parameter\\. Check model convergence if models are nested \\(they must be for likelihood ratio tests\\)\\.$"
+    )
+
+    ## plural "parameters" and REML note when refit = FALSE on REML models
+    m_small_reml <- update(m_small, REML = TRUE)
+    m_worse_reml <- lmer(Reaction ~ I(Days == 0) + I(Days == 1) + I(Days == 2) + (1 | Subject),
+                     sleepstudy, REML = TRUE)
+    expect_warning(
+      anova(m_small_reml, m_worse_reml, refit = FALSE),
+      "m_worse_reml has a lower logLik \\(diff = -[0-9.]+\\) than m_small_reml, despite having 2 additional parameters\\. Check model convergence if models are nested \\(they must be for likelihood ratio tests, and REML-fitted models must be refitted with ML if fixed effects differ\\)\\.$"
+    )
+
+    ## multiple failing comparisons in a single anova() call
+    m_good_big <- lmer(Reaction ~ Days + I(Days^2) + I(Days^3) + (1 | Subject),
+                       sleepstudy, REML = FALSE)
+    m_worse_big <- lmer(
+      Reaction ~ I(Days == 0) + I(Days == 1) + I(Days == 2) + I(Days == 3) + I(Days == 4) + (1 | Subject),
+      sleepstudy, REML = FALSE
+    )
+    expect_warning(
+      anova(m_small, m_worse, m_good_big, m_worse_big),
+      "m_worse has a lower logLik .* than m_small, despite having 1 additional parameter; m_worse_big has a lower logLik .* than m_good_big, despite having 2 additional parameters\\. Check model convergences if models are nested"
+    )
+
+    ## no warning for properly nested models or equal-npar comparisons (even if logLik drops)
+    expect_no_warning(suppressMessages(anova(fm0, fm1)))
+    m_eq_worse <- lmer(Reaction ~ I(Days == 0) + (1 | Subject),
+                       sleepstudy, REML = FALSE)
+    expect_no_warning(anova(m_small, m_eq_worse))
+  })
+
   test_that("long names", {
     ## GH
     names(sleepstudy) <- c("Reaction", "Days", "Subject_xxxxxxxxxxxxxxxxxxxxxxxxxxx")

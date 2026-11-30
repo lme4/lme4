@@ -582,6 +582,7 @@ anovaLmer <- function(object, ..., refit = TRUE, model.names=NULL) {
         mods <- mods[ii]
         llks <- llks[ii]
         npar   <- npar  [ii]
+        models.reml <- models.reml[ii]
         calls <- lapply(mods, getCall)
         data <- lapply(calls, `[[`, "data")
         if(!all(vapply(data, identical, NA, data[[1]])))
@@ -593,8 +594,27 @@ anovaLmer <- function(object, ..., refit = TRUE, model.names=NULL) {
         if (!is.null(subset[[1]]))
             header <- c(header, paste("Subset:", abbrDeparse(subset[[1]])))
         llk <- unlist(llks)
-        chisq <- 2 * pmax(0, c(NA_real_, diff(llk)))
-        dfChisq <- c(NA_integer_, diff(npar))
+        dllk <- diff(llk)
+        dnpar <- diff(npar)
+        tol <- sqrt(.Machine$double.eps)
+        bad <- which(dnpar > 0 & dllk < -tol)
+        if (length(bad) > 0L) {
+            nms <- names(mods)
+            details <- sprintf(
+                "%s has a lower logLik (diff = %.4g) than %s, despite having %g additional %s",
+                nms[bad + 1L], dllk[bad], nms[bad], dnpar[bad],
+                ifelse(dnpar[bad] == 1, "parameter", "parameters")
+            )
+            reml_note <- if (!refit && any(models.reml[c(bad, bad + 1L)])) {
+                ", and REML-fitted models must be refitted with ML if fixed effects differ"
+            } else ""
+            conv_word <- if (length(bad) == 1L) "convergence" else "convergences"
+            warning(paste(details, collapse = "; "),
+                    ". Check model ", conv_word, " if models are nested ",
+                    "(they must be for likelihood ratio tests", reml_note, ").")
+        }
+        chisq <- 2 * pmax(0, c(NA_real_, dllk))
+        dfChisq <- c(NA_integer_, dnpar)
         val <- data.frame(npar = npar,
                           ## afraid to swap in vapply here; wondering
                           ##   why .sapply was needed in the first place ...
