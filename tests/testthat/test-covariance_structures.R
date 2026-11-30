@@ -942,7 +942,7 @@ if (testLevel > 1) {
     ss$f <- factor(ss$Days)
     m <- lmer(Reaction ~ 1 + toep(0 + f | Subject, hom = TRUE), ss,
               REML = FALSE)
-    p <- suppressWarnings(profile(m))
+    p <- suppressWarnings(profile(m, signames = TRUE))
     expect_s3_class(p, "thpr")
     ## 1 sd + 2 partial autocorrelations + sigma + 1 fixed effect
     expect_equal(sort(unique(as.character(p$.par))),
@@ -961,7 +961,7 @@ if (testLevel > 1) {
     expect_true(all(abs(ci[2:3, ]) <= 1))
     ## the heterogeneous model profiles too, and its intervals also bracket the MLE
     m2 <- lmer(Reaction ~ 1 + toep(0 + f | Subject), ss, REML = FALSE)
-    p2 <- suppressWarnings(profile(m2))
+    p2 <- suppressWarnings(profile(m2, signames = TRUE))
     ci2 <- confint(p2)
     expect_equal(nrow(ci2), getParLength(m2) + 2L)
     expect_true(all(ci2[, 1] <= mle(p2, ci2) & mle(p2, ci2) <= ci2[, 2]))
