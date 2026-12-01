@@ -72,7 +72,8 @@
   \code{find.package("Matrix")} and rebuild \pkg{lme4} using
   \code{install.packages("lme4", type = "source")}. Source installation
   requires the build tools for your platform. You can also install an
-  \pkg{lme4} binary built for that Matrix ABI if one is available, or
+  \pkg{lme4} binary built for that Matrix ABI if one is available
+  (for example, from \href{https://lme4.r-universe.dev/lme4}{r-universe}), or
   restore a Matrix release with the ABI version that the warning reports
   for your installed \pkg{lme4}. Load \pkg{lme4} again in a fresh R
   session using the same library paths.
