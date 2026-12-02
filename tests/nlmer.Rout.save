@@ -38,7 +38,7 @@ Fixed Effects:
 192.1  727.9  348.1  
 > fixef(nm1)
     Asym     xmid     scal 
-192.0528 727.9045 348.0721 
+192.0532 727.9063 348.0730
 > 
 > if (lme4:::testLevel() > 2) {
 +     ## 'Theoph' Data modeling
