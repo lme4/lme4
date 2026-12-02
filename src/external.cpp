@@ -716,6 +716,13 @@ extern "C" {
         pp->setBeta0(as<MVec>(beta0_));
         prssUpdate(rp, pp, ::Rf_asInteger(verbose_), ::Rf_asLogical(uOnly_),
                    ::Rf_asReal(tol_), ::Rf_asInteger(maxit_));
+
+        // The convergence check leaves the final increment in the predictor.
+        // Evaluate the residual sum of squares and Jacobian at the same
+        // parameters as the random-effects penalty.
+        rp->updateMu(pp->linPred(1.));
+        pp->updateXwts(rp->sqrtXwt(), false);
+        pp->updateDecomp();
         return ::Rf_ScalarReal(rp->Laplace(pp->ldL2(), pp->ldRX2(), pp->sqrL(1.)));
 
         END_RCPP;
