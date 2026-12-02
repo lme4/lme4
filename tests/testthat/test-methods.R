@@ -182,6 +182,44 @@ test_that("anova() of glmer+glm models", {
     expect_true(all(is.na(aa[["Pr(>Chisq)"]])))
   })
 
+  test_that("warn when logLik decreases as npar increases: #1033", {
+    m_small <- lmer(Reaction ~ Days + (1 | Subject), sleepstudy, REML = FALSE)
+    ## m_worse is not nested with m_small, but its lower logLik suffices for testing
+    m_worse <- lmer(Reaction ~ I(Days == 0) + I(Days == 1) + (1 | Subject),
+                    sleepstudy, REML = FALSE)
+    expect_warning(
+      anova(m_small, m_worse),
+      "m_worse has a lower logLik.*despite having 1 additional parameter.*if models are nested.*likelihood ratio tests\\)\\.$"
+    )
+
+    ## plural "parameters" and REML note when refit = FALSE on REML models
+    m_small_reml <- update(m_small, REML = TRUE)
+    m_worse_reml <- lmer(Reaction ~ I(Days == 0) + I(Days == 1) + I(Days == 2) + (1 | Subject),
+                         sleepstudy, REML = TRUE)
+    expect_warning(
+      anova(m_small_reml, m_worse_reml, refit = FALSE),
+      "m_worse_reml has a lower logLik.*despite having 2 additional parameters.*if models are nested.*REML-fitted"
+    )
+
+    ## multiple failing comparisons in a single anova() call
+    m_good_big <- lmer(Reaction ~ Days + I(Days^2) + I(Days^3) + (1 | Subject),
+                       sleepstudy, REML = FALSE)
+    m_worse_big <- lmer(
+      Reaction ~ I(Days == 0) + I(Days == 1) + I(Days == 2) + I(Days == 3) + I(Days == 4) + (1 | Subject),
+      sleepstudy, REML = FALSE
+    )
+    expect_warning(
+      anova(m_small, m_worse, m_good_big, m_worse_big),
+      "m_worse has a lower logLik.*despite having 1 additional parameter; m_worse_big has a lower logLik.*despite having 2 additional parameters.*Check model convergences"
+    )
+
+    ## no warning for properly nested models or equal-npar comparisons (even if logLik drops)
+    expect_no_warning(suppressMessages(anova(fm0, fm1)))
+    m_eq_worse <- lmer(Reaction ~ I(Days == 0) + (1 | Subject),
+                       sleepstudy, REML = FALSE)
+    expect_no_warning(anova(m_small, m_eq_worse))
+  })
+
   test_that("long names", {
     ## GH
     names(sleepstudy) <- c("Reaction", "Days", "Subject_xxxxxxxxxxxxxxxxxxxxxxxxxxx")
