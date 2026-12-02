@@ -368,8 +368,10 @@ profile.merMod <- function(fitted,
                        theta = pp$theta,
                        n = nrow(Xdrop))
 ### FIXME Change this to use the deep copy and setWeights, setOffset, etc.
-            rr <- new(Class=class(fitted@resp), y=fitted@resp$y)
-            rr$setWeights(fitted@resp$weights)
+            ## pass the weights to the constructor: setWeights() does not
+            ## update sqrtXwt, so X and Z would be left unweighted
+            rr <- new(Class=class(fitted@resp), y=fitted@resp$y,
+                      weights=fitted@resp$weights)
             fe.zeta <- function(fw, start) {
                 ## (start parameter ignored)
                 rr$setOffset(Xw * fw + offset.orig)
@@ -379,7 +381,11 @@ profile.merMod <- function(fitted,
                 ## optimization on `par` scale (not `theta`)
                 ores <- optwrap(optimizer, par = paropt, fn = mkdevfun(rho, 0L),
                                 ## FIXME: do we need to extend this for GLMMs?
-                                lower = fitted@lower)
+                                ## the upper bound matters for structured
+                                ## covariances (e.g. |rho| <= 1); without it the
+                                ## optimizer can step outside the parameter space
+                                ## and leave NaNs in the predictor state
+                                lower = getLower(fitted), upper = getUpper(fitted))
                 ## this optimization is done on the ORIGINAL
                 ##   `par` scale (i.e. not the sigma/corr scale)
                 fv <- ores$fval
@@ -522,6 +528,8 @@ devfun2 <- function(fm,
     if(hasSc) np <- np + 1L # was  if(!isGLMM(fm)) np <- np + 1L
     n <- nrow(pp$V) # use V, not X so it works with nlmer
     if (isLMM(fm)) { # ==> hasSc
+        ## zero prior weights: not counted, as in lmerResp::Laplace()
+        n <- n - sum(fm@resp$weights == 0)
         ans <- function(pars)
         {
           pp <- fm@pp$copy() ## fresh copy of predictor object
@@ -535,7 +543,8 @@ devfun2 <- function(fm,
           sigsq <- if (scale=="varcov") sig else sig^2
           pp$ldL2() - ldW + (resp$wrss() + pp$sqrL(1))/sigsq + n * log(2 * pi * sigsq)
         }
-        ldW <- sum(log(environment(ans)$resp$weights))
+        w <- environment(ans)$resp$weights
+        ldW <- sum(log(w[w > 0]))
         assign("ldW", ldW, envir = environment(ans))
     } else { # GLMM *and* NLMMs
         d0 <- getME(fm, "devfun")

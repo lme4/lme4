@@ -15,7 +15,7 @@ name: R-CMD-check
 
 jobs:
   R-CMD-check:
-    if: github.event.name == 'pull_request' ||
+    if: github.event_name == 'pull_request' ||
        contains(github.event.head_commit.message, '[run ci]')
 
     runs-on: ${{ matrix.config.os }}
@@ -46,7 +46,7 @@ jobs:
       # Enable r2u (Ubuntu binaries via bspm) to speed up dependency installation on Linux
       - name: Setup r2u (Linux)
         if: runner.os == 'Linux'
-        uses: eddelbuettel/github-actions/r2u-setup@master
+        uses: eddelbuettel/github-actions/r-ci@master
 
       - uses: r-lib/actions/setup-r@v2
         with:
@@ -56,11 +56,16 @@ jobs:
         with:
           extra-packages: any::rcmdcheck
           needs: check
+          ## save the package cache even if the check fails: R-devel has no
+          ## binaries, so a cache miss means building every dependency from source
+          cache: always
 
       - name: Install LaTeX etc.
         if: runner.os == 'Linux'
+        ## lmodern (lmodern.sty, used by the vignettes) is only a recommended
+        ## dependency of texlive, and the runner skips recommended packages
         run: |
-          sudo apt-get install texlive texlive-latex-base texlive-latex-extra
+          sudo apt-get install texlive texlive-latex-base texlive-latex-extra lmodern
 
       # LaTeX setup for MacOS. Will need to replace if we ever want to
       #   run Actions on MacOS again ...

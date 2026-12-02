@@ -640,6 +640,7 @@ anovaLmer <- function(object, ..., refit = TRUE, model.names=NULL) {
         mods <- mods[ii]
         llks <- llks[ii]
         npar   <- npar  [ii]
+        models.reml <- models.reml[ii]
         calls <- lapply(mods, getCall)
         data <- lapply(calls, `[[`, "data")
         if(!all(vapply(data, identical, NA, data[[1]])))
@@ -651,8 +652,27 @@ anovaLmer <- function(object, ..., refit = TRUE, model.names=NULL) {
         if (!is.null(subset[[1]]))
             header <- c(header, paste("Subset:", abbrDeparse(subset[[1]])))
         llk <- unlist(llks)
-        chisq <- 2 * pmax(0, c(NA_real_, diff(llk)))
-        dfChisq <- c(NA_integer_, diff(npar))
+        dllk <- diff(llk)
+        dnpar <- diff(npar)
+        tol <- sqrt(.Machine$double.eps)
+        bad <- which(dnpar > 0 & dllk < -tol)
+        if (length(bad) > 0L) {
+            nms <- names(mods)
+            details <- sprintf(
+                "%s has a lower logLik (diff = %.4g) than %s, despite having %g additional %s",
+                nms[bad + 1L], dllk[bad], nms[bad], dnpar[bad],
+                ifelse(dnpar[bad] == 1, "parameter", "parameters")
+            )
+            reml_note <- if (!refit && any(models.reml[c(bad, bad + 1L)])) {
+                ", and REML-fitted models must be refitted with ML if fixed effects differ"
+            } else ""
+            conv_word <- if (length(bad) == 1L) "convergence" else "convergences"
+            warning(paste(details, collapse = "; "),
+                    ". Check model ", conv_word, " if models are nested ",
+                    "(they must be for likelihood ratio tests", reml_note, ").")
+        }
+        chisq <- c(NA_real_, 2*pmax(0, dllk))
+        dfChisq <- c(NA_integer_, dnpar)
         val <- data.frame(npar = npar,
                           ## afraid to swap in vapply here; wondering
                           ##   why .sapply was needed in the first place ...
@@ -841,7 +861,7 @@ devCrit <- function(object, REML = NULL) {
             lnum <- log(2*pi*cmp[["pwrss"]])
             n <- object@devcomp$dims[["n"]]
             nmp <- n - length(object@beta)
-            ldW <- sum(log(weights(object, method = "prior")))
+            w <- object@resp$weights; ldW <- sum(log(w[w > 0]))
             - ldW + cmp[["ldL2"]] + cmp[["ldRX2"]] + nmp*(1 + lnum - log(nmp))
         }
     } else {
@@ -851,7 +871,7 @@ devCrit <- function(object, REML = NULL) {
             ## adjust REML results to ML
             n <- object@devcomp$dims[["n"]]
             lnum <- log(2*pi*cmp[["pwrss"]])
-            ldW <- sum(log(weights(object, method = "prior")))
+            w <- object@resp$weights; ldW <- sum(log(w[w > 0]))
             - ldW + cmp[["ldL2"]] + n*(1 + lnum - log(n))
         }
     }
@@ -1202,7 +1222,14 @@ dummy <- function(f, levelsToKeep){
 }
 
 
-nobs.merMod <- function(object, ...) nrow(object@frame)
+## For LMMs and GLMMs, observations with prior weight zero are not counted,
+## as in nobs.lm()/nobs.glm(). For nlmer, nlsResp::Laplace() (missing
+## nPosWeights() and -d_ldW) and mkMerMod() (dims[["n"]]) still count
+## zero-weight rows, so keep nrow(object@frame) here until those are updated.
+nobs.merMod <- function(object, ...) {
+    if (isLMM(object) || isGLMM(object)) sum(object@resp$weights != 0)
+    else nrow(object@frame)
+}
 
 ## used in  summary.merMod():
 ngrps <- function(object, ...) UseMethod("ngrps")
@@ -1673,10 +1700,11 @@ refitML.merMod <- function (x, optimizer="bobyqa", ...) {
         else
             optwrap(optimizer, devfun, rho$mkPar(rho$pp$theta), lower=getLower(x), upper=getUpper(x), ...)
     ## FIXME: Should be able to call mkMerMod() here, and be done
-    n <- length(rr$y)
+    N <- length(rr$y)
+    n <- N - sum(rr$weights == 0) # zero prior weights not counted, as in mkMerMod()
     pp <- rho$pp
     p <- ncol(pp$X)
-    dims <- c(N=n, n=n, p=p, nmp=n-p, q=nrow(pp$Zt), nth=length(pp$theta),
+    dims <- c(N=N, n=n, p=p, nmp=n-p, q=nrow(pp$Zt), nth=length(pp$theta),
               useSc=1L, reTrms=length(x@cnms),
               spFe=0L, REML=0L, GLMM=0L, NLMM=0L)#, nAGQ=NA_integer_)
     wrss <- rho$resp$wrss()
@@ -2691,11 +2719,26 @@ optwrap <- function(optimizer, fn, par, lower = -Inf, upper = Inf,
     if ((optconv <- getConv(opt)) != 0) {
         wmsg <- paste("convergence code",optconv,"from",optName)
         if (!is.null(getMsg(opt))) wmsg <- paste0(wmsg,": ",getMsg(opt))
+        ## not added to curWarnings: the code and message are already stored
+        ## in optinfo$conv and optinfo$message, and .prt.warn() prints them
         warning(wmsg)
-        curWarnings <<- append(curWarnings,list(wmsg))
     }
     ## pp_before <- environment(fn)$pp
     ## save(pp_before,file="pp_before.RData")
+
+    ## e.g. optimx returns NA parameters (code 9999) when the objective
+    ## throws an error; there is no fit to return, and the checks below
+    ## (singularity, derivatives, checkConv()) fail on NA
+    if (anyNA(opt$par)) {
+        ## optName of a function is deparsed from the caller's argument, usually
+        ## just "optimizer", so don't use it in the message
+        optLabel <- if (!is.character(optimizer)) "(user-supplied function)"
+                    else if (optName == "optimx") paste0("optimx (", method, ")")
+                    else optName
+        stop(gettextf("optimizer %s returned NA parameters (convergence code %s)",
+                      optLabel, format(getConv(opt))),
+             call. = FALSE, domain = NA)
+    }
 
     singular <- min(opt$par - lower, upper - opt$par) < getSingTol()
     if (force.calc.derivs || (calc.derivs && !singular)){

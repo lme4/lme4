@@ -30,7 +30,7 @@ namespace lme4 {
           d_sqrtrwt(as<MVec>(sqrtrwt)),
           d_wtres(  as<MVec>(wtres)) {
         updateWrss();
-        d_ldW = d_weights.array().log().sum();
+        d_ldW = sumLogPosWeights();
     }
 
     /** 
@@ -82,7 +82,7 @@ namespace lme4 {
             throw invalid_argument("setWeights: Size mismatch");
         d_weights = ww;
         d_sqrtrwt = ww.array().sqrt();
-        d_ldW = ww.array().log().sum();
+        d_ldW = sumLogPosWeights();
     }
 
     lmerResp::lmerResp(SEXP y, SEXP weights, SEXP offset, SEXP mu,
@@ -91,15 +91,27 @@ namespace lme4 {
           d_reml(0) {
     }
 
+    // An observation with prior weight zero has infinite variance and
+    // contributes nothing to the likelihood, so it is left out of the
+    // count of observations and of the log-determinant of the weights,
+    // as in lm() and glm().
+    double lmResp::sumLogPosWeights() const {
+        return (d_weights.array() > 0.).select(d_weights.array().log(), 0.).sum();
+    }
+
+    double lmResp::nPosWeights() const {
+        return (d_weights.array() > 0.).count();
+    }
+
     double lmerResp::Laplace(double ldL2, double ldRX2, double sqrL) const {
-        double lnum = std::log(2.* M_PI * (d_wrss + sqrL));
-        if (d_reml == 0) return ldL2 - d_ldW + d_y.size() * (1. + lnum - std::log(d_y.size()));
-        double nmp = d_y.size() - d_reml;
+        double lnum = std::log(2.* M_PI * (d_wrss + sqrL)), n = nPosWeights();
+        if (d_reml == 0) return ldL2 - d_ldW + n * (1. + lnum - std::log(n));
+        double nmp = n - d_reml;
         return ldL2 - d_ldW + ldRX2 + nmp * (1. + lnum - std::log(nmp));
     }
   
     double lmerResp::Laplace(double ldL2, double ldRX2, double sqrL, double sigma_sq) const {
-      double df = d_y.size() - d_reml;
+      double df = nPosWeights() - d_reml;
       
       double result = df * (2.0 * M_LN_SQRT_2PI + std::log(sigma_sq)); // (2pi sigma_sq)^-df/2
       result += (d_wrss + sqrL) / sigma_sq; // exp(-1/2sigma_sq x |pwrss|)
@@ -122,7 +134,11 @@ namespace lme4 {
     }
 
     double  glmResp::aic() const {
-        return d_fam.aic(d_y, d_n, d_mu, d_weights, resDev());
+        return aic(resDev());
+    }
+
+    double  glmResp::aic(double dev) const {
+        return d_fam.aic(d_y, d_n, d_mu, d_weights, dev);
     }
 
     ArrayXd glmResp::devResid() const {
@@ -149,7 +165,20 @@ namespace lme4 {
         return wrkResp() * sqrtWrkWt();
     }
 
+    // Same operations, in the same order, as wrkResp() * sqrtWrkWt() above
+    // (wrkResp() = (eta - offset) + (y - mu)/muEta), with muEta and the
+    // working weights supplied by the caller instead of recomputed.
+    ArrayXd glmResp::wtWrkResp(const ArrayXd& me, const ArrayXd& sqrtWW) const {
+        const ArrayXd wrkResids((d_y - d_mu).array() / me);
+        const ArrayXd wrkResp((d_eta - d_offset).array() + wrkResids);
+        return wrkResp * sqrtWW;
+    }
+
     ArrayXd glmResp::sqrtWrkWt() const {
+        return sqrtWrkWt(muEta());
+    }
+
+    ArrayXd glmResp::sqrtWrkWt(const ArrayXd& me) const {
         int debug=0;
         if (debug) Rcpp::Rcout << "(sqrtWrkWt) min muEta: " <<
                        muEta().minCoeff() <<
@@ -160,10 +189,15 @@ namespace lme4 {
                                 // original formula exactly); the
                                 // random-effects prior penalty is untouched
                                 // -- see misc/README_Gamma_GLMMs.md
-        return muEta() * (d_weights.array() / (d_phi * variance())).sqrt();
+        return me * (d_weights.array() / (d_phi * variance())).sqrt();
     }
 
     double glmResp::Laplace(double ldL2, double ldRX2, double sqrL) const {
+        return LaplaceAtDev(ldL2, ldRX2, sqrL, resDev());
+    }
+
+    // dev must be resDev() at the current mean
+    double glmResp::LaplaceAtDev(double ldL2, double ldRX2, double sqrL, double dev) const {
         // aic() dispatches to the family's aic() method (glmFamily.cpp),
         // a direct C++ port of the base R family$aic() convention (e.g.
         // Gamma()$aic, gaussian()$aic, inverse.gaussian()$aic). For
@@ -174,7 +208,7 @@ namespace lme4 {
         // the dispersion parameter when useSc/hasFreeDispersion is TRUE).
         // Fixed-dispersion families (Poisson, binomial) have no such
         // constant in their aic() to begin with, so are unaffected.
-        double ans = ldL2 + sqrL + aic();
+        double ans = ldL2 + sqrL + aic(dev);
         if (hasFreeDispersion()) ans -= 2.;
         return ans;
     }
