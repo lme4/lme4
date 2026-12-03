@@ -10,14 +10,13 @@
   \item{...}{Not currently used}
 }
 \value{
-  The diagonal elements of the hat matrix.
+  The diagonal elements of the hat matrix, or the full matrix if
+  \code{fullHatMatrix = TRUE}.
 }
 \description{
-  Returns the values on the diagonal of the hat matrix, which is the
-  matrix that transforms the response vector (minus any offset) into the
-  fitted values (minus any offset).  Note that this method should only
-  be used for linear mixed models.  It is not clear if the hat matrix
-  concept even makes sense for generalized linear mixed models.
+  Computes the hat matrix for a linear or generalized linear mixed model.
+  For a generalized linear mixed model, the calculation uses the final
+  working weights and holds the estimated covariance parameters fixed.
 }
 \examples{
 m <- lmer(Reaction ~ Days + (Days | Subject), sleepstudy)
