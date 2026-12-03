@@ -80,6 +80,12 @@ test_that("lmer anova", {
                c("npar", "AIC", "BIC", "logLik", "-2*log(L)", "Chisq", "Df",
                  "Pr(>Chisq)"))
   expect_warning(suppressMessages(do.call(anova,list(fm0,fm1))), "assigning generic names")
+  named <- suppressMessages(do.call(anova, list(larger = fm1, smaller = fm0)))
+  expect_identical(rownames(named), c("smaller", "larger"))
+  partially_named <- suppressWarnings(suppressMessages(
+    do.call(anova, list(fm1, smaller = fm0))
+  ))
+  expect_identical(rownames(partially_named), c("smaller", "MODEL1"))
   ##
   dat <- data.frame(y = 1:5,
                     u = c(rep("A",2), rep("B",3)),

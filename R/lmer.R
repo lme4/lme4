@@ -528,8 +528,17 @@ glmerPwrssUpdate <- function(pp, resp, tol, GQmat, compDev=TRUE, grpFac=NULL, ma
 ## @param refit should objects be refitted with ML (if applicable)
 ## @return an "anova" data frame; the traditional (S3) result of anova()
 anovaLmer <- function(object, ..., refit = TRUE, model.names=NULL) {
-    mCall <- match.call(expand.dots = TRUE)
+    mCall <- match.call(expand.dots = FALSE)
     dots <- list(...)
+    dotCalls <- as.list(mCall$...)
+    firstCall <- list(mCall$object)
+    if (missing(object) && length(dots) && is(dots[[1L]], "merMod")) {
+        ## All model arguments may be named in a do.call() list.
+        object <- dots[[1L]]
+        firstCall <- dotCalls[1L]
+        dots <- dots[-1L]
+        dotCalls <- dotCalls[-1L]
+    }
     .sapply <- function(L, FUN, ...) unlist(lapply(L, FUN, ...))
     modp <- (as.logical(vapply(dots, is, NA, "merMod")) |
              as.logical(vapply(dots, is, NA, "lm")))
@@ -541,8 +550,19 @@ anovaLmer <- function(object, ..., refit = TRUE, model.names=NULL) {
             stop("models were not all fitted to the same size of dataset")
 
         ## model names
-        if (is.null(mNms <- model.names))
-            mNms <- vapply(as.list(mCall)[c(FALSE, TRUE, modp)], deparse1, "")
+        if (is.null(mNms <- model.names)) {
+            modelCalls <- c(firstCall, dotCalls[modp])
+            mNms <- vapply(modelCalls, deparse1, "", USE.NAMES = FALSE)
+            tags <- names(modelCalls)
+            labelled <- if (is.null(tags)) rep(FALSE, length(mNms)) else nzchar(tags)
+            mNms[labelled] <- tags[labelled]
+            ## A literal fitted model may deparse to its full object.
+            opaque <- !labelled & (startsWith(mNms, "new(") | nchar(mNms) > 200)
+            if (any(opaque)) {
+                warning("failed to find model names, assigning generic names")
+                mNms[opaque] <- paste0("MODEL", which(opaque))
+            }
+        }
 
         ## HACK to try to identify model names in situations such as
         ## 'do.call(anova,list(model1,model2))' where the model names
