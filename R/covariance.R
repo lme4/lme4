@@ -447,13 +447,10 @@ setMethod("getTheta",
 
 rm(.fn)
 
-## L[i, j]/sigma[i] =
-##     if (i == j)
-##         sqrt(1 - rho^2 * a[j])
-##     else (rho - rho^2 * a[j])/sqrt(1 - rho^2 * a[j])
-## where
-##     a[    1] := 0
-##     a[j + 1] := a[j] + (1 - rho * a[j])^2/(1 - rho^2 * a[j])
+## For the compound-symmetry correlation factor, column 1 contains
+## 1 on the diagonal and rho below it. In column j >= 2 the diagonal
+## is sqrt((1 - rho) * d[j - 1] / d[j - 2]), and entries below it are
+## rho * sqrt((1 - rho) / (d[j - 2] * d[j - 1])), where d[k] = 1 + k * rho.
 setMethod("getTheta",
           c(object = "Covariance.cs"),
           function (object) {
@@ -461,16 +458,18 @@ setMethod("getTheta",
               par <- object@par
               if (nc <= 1L)
                   return(par)
-              rho2 <- (rho <- par[length(par)])^2
-              a <- double(nc); a. <- 0
-              for (j in 1L:nc) {
-                  a[j] <- a.
-                  a. <- a. + (1 - rho * a.)^2/(1 - rho2 * a.)
-              }
+              rho <- par[length(par)]
+              k <- seq_len(nc - 1L)
+              ## This form gives an exact zero at rho = -1/(nc - 1).
+              d <- k * (rho + 1/k)
+              dprev <- c(1, d[-length(d)])
+              ## The final column has no entries below the diagonal.
+              j <- seq_len(nc - 2L)
               ## some optimizers (bobyqa?) will violate bounds, try abs(rho)>1
               ## suppress warnings (NaN values will be handled downstream)
-              v. <- suppressWarnings(sqrt(1 - rho2 * a))
-              v <- rbind(v., (rho - rho2 * a)/v.)
+              v <- suppressWarnings(rbind(
+                  c(1, sqrt((1 - rho) * d / dprev)),
+                  c(rho, rho * sqrt((1 - rho) / (dprev[j] * d[j])), 0)))
               if (object@hom)
                   par[1L] * v[1L:(2L * nc - 1L)]
               else
