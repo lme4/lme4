@@ -27,6 +27,10 @@
   }
   \subsection{BUG FIXES}{
     \itemize{
+      \item \code{refit()} saves the supplied \code{newweights} in the model
+      call before filtering rows so \code{update()} can use the full vector.
+      It preserves the formula environment bindings when saving these weights
+      (GH #1009).
       \item \code{profile()} of the fixed effects of an \code{lmer} fit
       with a structured covariance (\code{cs}, \code{ar1}, \code{toep})
       no longer fails with "objective in x0 returns NA": the upper
