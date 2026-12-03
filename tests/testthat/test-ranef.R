@@ -77,4 +77,15 @@ test_that("multiple terms work", {
     expect_equal(lapply(cv, drop),
                  list(`(Intercept)` = rep(149.79166, 18),
                       Days          = rep(5.4543894, 18)), tolerance = 1e-4)
+
+    qq <- lattice::qqmath(rr)$Subject
+    expect_is(qq, "trellis")
+    expect_length(qq$panel.args, ncol(rr$Subject))
+    expected_se <- Map(function(var, term) sqrt(var[1, 1, ])[order(term)],
+                       cv, rr$Subject)
+    expect_equal(qq$panel.args.common$se, unlist(expected_se, use.names = FALSE))
+
+    qq_no_ci <- lattice::qqmath(ranef(fm, condVar = FALSE))$Subject
+    expect_is(qq_no_ci, "trellis")
+    expect_null(qq_no_ci$panel.args.common$se)
 })
