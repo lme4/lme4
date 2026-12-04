@@ -36,6 +36,9 @@
       \item \code{glmer.nb()} accepts partial initialization settings in
       \code{initCtrl} and custom values of \code{interval} and \code{tol}
       (GH #705).
+      \item Point predictions match random effects to the grouping levels
+      in the new data, including when numeric labels are supplied as
+      character labels (GH #616).
       \item \code{simulate()} with a \code{re.form} that omits some
       random-effects terms now draws each omitted term from its own
       estimated covariance matrix. Previously the omitted terms were

@@ -926,3 +926,25 @@ test_that("subsetTheta() matching rules (GH #1025)", {
     rt <- list(cnms = list(Subject = c("a", "b")), reCovs = lme4:::getReCovs(fm3))
     expect_equal(lme4:::subsetTheta(fm3, rt), unname(getME(fm3, "theta")))
 })
+
+test_that("point predictions match grouping labels in new data (GH #616)", {
+    dat <- transform(sleepstudy, group = as.integer(Subject))
+    fit <- lmer(Reaction ~ Days + (Days | group), data = dat)
+    expected <- predict(fit)
+    character_dat <- transform(dat, group = as.character(group))
+    reversed_dat <- transform(dat, group = factor(group, levels = rev(unique(group))))
+
+    expect_equal(predict(fit, character_dat), expected)
+    expect_equal(predict(fit, reversed_dat), expected)
+    expect_equal(predict(fit, character_dat, se.fit = TRUE)$fit, expected)
+
+    i <- c(11L, 91L, 121L)
+    subset_dat <- character_dat[i, ]
+    expect_equal(predict(fit, subset_dat), expected[i])
+
+    subset_dat$group[3] <- "19"
+    expect_error(predict(fit, subset_dat), "new levels detected in newdata: 19")
+    population <- predict(fit, subset_dat, re.form = NA)
+    expect_equal(predict(fit, subset_dat, allow.new.levels = TRUE),
+                 c(expected[i[1:2]], population[3]))
+})
