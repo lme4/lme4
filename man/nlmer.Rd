@@ -13,9 +13,9 @@ nlmer(formula, data = NULL, control = nlmerControl(),
 }
 \arguments{
   \item{formula}{a three-part \dQuote{nonlinear mixed model} formula, of
-    the form \code{resp ~ Nonlin(...) ~ fixed + random}, where the third
-    part is similar to the RHS formula of, e.g., \code{\link{lmer}}.
-    %% (see detailed documentation) FIXME!  where would that be?
+    the form \code{resp ~ Nonlin(...) ~ fixed + random}. The third part
+    specifies fixed and random effects on the nonlinear parameters.
+    See Details for how to associate a covariate with a parameter.
     Currently, the \code{Nonlin(..)} formula part must not only return a
     numeric vector, but also must have a \code{"gradient"} attribute, a
     \code{\link{matrix}}.  The functions \code{\link{SSbiexp}},
@@ -91,6 +91,12 @@ nlmer(formula, data = NULL, control = nlmerControl(),
 \details{
   Fit nonlinear mixed-effects models, such as those used in
   population pharmacokinetics.
+
+  Each nonlinear parameter named in \code{start} has a baseline fixed
+  coefficient. To let one of these parameters depend on a covariate, add
+  their interaction to the third part of the formula. For example,
+  \code{Asym:treated}, with \code{treated} coded 0 or 1, estimates a
+  treatment difference in the asymptote of a logistic curve.
 }
 \note{
   Adaptive Gauss-Hermite quadrature (\code{nAGQ > 1}) is not
@@ -139,6 +145,17 @@ nfun2 <- function(input, Asym, xmid, scal) {
 stopifnot(all.equal(attr(nfun(2,1,3,4),"gradient"),
                     attr(nfun(2,1,3,4),"gradient")))
 nm1c <- update(nm1,circumference ~ nfun2(age, Asym, xmid, scal)  ~ Asym | Tree)
+
+## 5. A covariate affecting one nonlinear parameter.
+dat <- expand.grid(age = seq(200, 1200, length.out = 8),
+                   Tree = factor(seq_len(10)))
+dat$treated <- as.numeric(as.integer(dat$Tree) > 5)
+asym <- 150 + 30 * dat$treated + rep(c(-12, -6, 0, 6, 12), 2)[dat$Tree]
+dat$circumference <- SSlogis(dat$age, asym, 600, 150) + sin(seq_len(nrow(dat)))
+nm2 <- nlmer(circumference ~ SSlogis(age, Asym, xmid, scal) ~
+               Asym:treated + (Asym | Tree),
+             dat, start = c(Asym = 150, xmid = 600, scal = 150))
+fixef(nm2)["Asym:treated"]
 }
 \keyword{models}
 
