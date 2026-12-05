@@ -167,7 +167,10 @@ getME(object, name, ...)
 	only for \code{\link{glmer.nb}}.}
       \item{\code{"warnings"}}{a list with \code{optimizer} warnings and
         \code{lme4} diagnostic messages recorded during fitting. A component
-        can be empty if no corresponding messages were recorded.}
+        can be empty if no corresponding messages were recorded. This
+        component reports saved warnings and diagnostic messages.
+        Optimizer convergence codes and pre-fit checks have separate
+        reporting paths.}
 
       %% -- keep at the very end:
       \item{\code{"ALL"}}{get all of the above as a \code{\link{list}}.}
