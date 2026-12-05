@@ -139,6 +139,11 @@ varianceProf(x, ranef = TRUE)
   methods can transform \code{"thpr"} objects in useful ways.
 }
 \details{
+  For models fitted by restricted maximum likelihood (REML),
+  \code{profile()} first refits the model by maximum likelihood (ML).
+  Confidence intervals computed from the resulting profile are based
+  on the ML refit.
+
   The \code{\link{log}} method and the more flexible \code{logProf()}
   function transform the profile into one where \eqn{\log(\sigma)} is
   used instead of \eqn{\sigma}.
