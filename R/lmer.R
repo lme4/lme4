@@ -586,7 +586,7 @@ anovaLmer <- function(object, ..., refit = TRUE, model.names=NULL) {
         calls <- lapply(mods, getCall)
         data <- lapply(calls, `[[`, "data")
         if(!all(vapply(data, identical, NA, data[[1]])))
-            stop("all models must be fit to the same data object")
+            stop("all models must be fit with the same 'data' argument")
         header <- paste("Data:", abbrDeparse(data[[1]]))
         subset <- lapply(calls, `[[`, "subset")
         if(!all(vapply(subset, identical, NA, subset[[1]])))
