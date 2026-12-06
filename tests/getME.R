@@ -63,4 +63,18 @@ if (.Platform$OS.type != "windows") {
     stopifnot(getME(fm4,"n_rfacs")==1)
 
     stopifnot(getME(fm1,"sigma")==sigma(fm1))
+
+    stopifnot(identical(lengths(getME(fm1, "warnings")),
+                        c(optimizer = 0L, lme4 = 0L)))
+    fm1@optinfo$warnings <- list("optimizer warning")
+    fm1@optinfo$conv$lme4 <- list(code = -1L, messages = "lme4 diagnostic")
+    expected <- list(optimizer = list("optimizer warning"), lme4 = "lme4 diagnostic")
+    stopifnot(identical(getME(fm1, "warnings"), expected),
+              identical(getME(fm1, "ALL")$warnings, expected))
+
+    balanced <- data.frame(group = factor(rep(letters[1:5], each = 4)),
+                           y = rep(c(-3, -1, 1, 3), 5))
+    singular <- suppressMessages(lmer(y ~ (1 | group), balanced))
+    stopifnot(isSingular(singular),
+              any(grepl("boundary.*singular", getME(singular, "warnings")$lme4)))
 } ## skip on windows (for speed)

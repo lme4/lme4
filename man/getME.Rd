@@ -15,7 +15,7 @@ getME(object, name, ...)
                "n_rtrms", "n_rfacs", "N", "n", "p", "q", "npar",
                "p_i", "l_i", "q_i", "k", "m_i", "m",
                "cnms", "devcomp", "offset", "lower", "devfun", "devarg",
-               "glmer.nb.theta"),
+               "glmer.nb.theta", "warnings"),
       \dots)
 }
 \arguments{
@@ -165,6 +165,12 @@ getME(object, name, ...)
 	\code{getME(object, "beta")}.}
       \item{\code{"glmer.nb.theta"}}{negative binomial \eqn{\theta} parameter,
 	only for \code{\link{glmer.nb}}.}
+      \item{\code{"warnings"}}{a list with \code{optimizer} warnings and
+        \code{lme4} diagnostic messages recorded during fitting. A component
+        can be empty if no corresponding messages were recorded. This
+        component reports saved warnings and diagnostic messages.
+        Optimizer convergence codes and pre-fit checks have separate
+        reporting paths.}
 
       %% -- keep at the very end:
       \item{\code{"ALL"}}{get all of the above as a \code{\link{list}}.}

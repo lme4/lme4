@@ -2092,7 +2092,7 @@ getME.merMod <- function(object,
                   "cnms",
                   "devcomp", "offset", "lower",
                   "devfun", "devarg",
-                  "glmer.nb.theta"
+                  "glmer.nb.theta", "warnings"
                   ), ...)
 {
     if(missing(name)) stop("'name' must not be missing")
@@ -2222,6 +2222,8 @@ getME.merMod <- function(object,
 
            "glmer.nb.theta" = if(isGLMM(object) && isNBfamily(rsp$family$family))
                getNBdisp(object) else NA_real_,
+           "warnings" = list(optimizer = object@optinfo$warnings,
+                             lme4 = object@optinfo$conv$lme4$messages),
 
            "..foo.." = # placeholder!
            stop(gettextf("'%s' is not implemented yet",
