@@ -143,7 +143,10 @@ The following S3 methods with arguments given above exist (this list is currentl
     fixed-effects terms or, for multiple arguments, model comparison statistics.
     For objects of class \code{lmerMod} the default behavior is to refit the models
     with ML if fitted with \code{REML = TRUE}, this can be controlled via the
-    \code{refit} argument. See also \code{\link{anova}}.}
+    \code{refit} argument. For a comparison, supply the same \code{data}
+    and \code{subset} arguments to the model fits. The method compares the
+    expressions in the saved model calls. Use the same observations for each
+    fit and avoid changing the data between fits. See also \code{\link{anova}}.}
   \item{\code{as.function}:}{returns the deviance function, the same as
     \code{\link{lmer}(*, devFunOnly=TRUE)}, and \code{\link{mkLmerDevfun}()}
     or \code{\link{mkGlmerDevfun}()}, respectively.}
