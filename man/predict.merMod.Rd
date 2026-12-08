@@ -30,11 +30,13 @@
   \item{terms}{a \code{\link{terms}} object - unused at present.}
   \item{type}{character string - either \code{"link"}, the default, or
     \code{"response"} indicating the type of prediction object returned.}
-  \item{allow.new.levels}{logical if new levels (or NA values) in
-    \code{newdata} are allowed. If FALSE (default), such new values in
-    \code{newdata} will trigger an error; if TRUE, then the prediction
-    will use the unconditional (population-level) values for data with
-    previously unobserved levels (or NAs).}
+  \item{allow.new.levels}{logical indicating whether new levels or
+    missing values in random-effects grouping variables in \code{newdata}
+    are allowed. If FALSE (default), these values trigger an error when
+    predicting with the corresponding random effects. If TRUE,
+    predictions use the population-level contribution for those grouping
+    levels. Fixed-effect factors must still use levels observed during
+    fitting.}
   \item{na.action}{\code{\link{function}} determining what should be done
     with missing values for fixed effects in \code{newdata}.
     The default is to predict \code{NA}: see \code{\link{na.pass}}.}
