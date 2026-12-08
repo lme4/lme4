@@ -199,3 +199,13 @@ test_that("simulate re.form=NULL works with poly(scale(x)) predictor (GH#948)", 
   expect_equal(s1, s2)
 })
 
+test_that("two-column binomial simulations need trial counts for new rows (GH #336)", {
+  fit <- glmer(cbind(incidence, size - incidence) ~ period + (1 | herd),
+              data = cbpp, family = binomial)
+  newdata <- cbpp[1:4, ]
+  trials <- c(5L, 8L, 12L, 15L)
+  expect_error(simulate(fit, newdata = newdata, seed = 44), "supply binomial trial counts")
+  expect_error(simulate(fit, newdata = newdata, weights = trials[-1], seed = 44), "one per simulated row")
+  expect_equal(as.integer(rowSums(simulate(fit, newdata = newdata, weights = trials, seed = 44)[[1]])), trials)
+})
+

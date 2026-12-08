@@ -54,9 +54,9 @@
   \item{weights}{prior weights, as in \code{\link{lmer}} or
     \code{\link{glmer}}. For a binomial fit with a two-column response
     (successes and failures), supply the number of trials for each row
-    when simulating at \code{newdata}. Otherwise the method uses the
-    trial counts from the fitted response, which may not match the new
-    rows.}
+    when simulating at \code{newdata}, or a single count if every row
+    has the same number of trials. Pass these counts as \code{weights}
+    through \code{...} to \code{simulate.merMod}.}
   \item{offset}{offset, as in \code{\link{glmer}}.}
   \item{allow.new.levels}{(logical) if FALSE (default), then any new
     levels (or \code{NA} values) detected in \code{newdata} will trigger an

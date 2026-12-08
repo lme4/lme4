@@ -960,10 +960,14 @@ simulate.merMod <- function(object, nsim = 1, seed = NULL, use.u = FALSE,
         ##
 
         if (family$family=="binomial" && is.matrix(r <- model.response(object@frame))) {
-
-            # unless the user passed in new weights, take them from the response matrix
-            # e.g. cbind(incidence, size-incidence) ~ ...
-            if(nullWts) weights <- rowSums(r)
+            if (nullWts) {
+                if (!objectMissing && cond.sim && !is.null(newdata))
+                    stop("supply binomial trial counts in 'weights' when simulating with 'newdata'",
+                         call.=FALSE)
+                weights <- rowSums(r)
+            }
+            if (cond.sim && !(length(weights) %in% c(1L, n)))
+                stop("'weights' must be a single trial count or one per simulated row", call.=FALSE)
         }
 
         ## fallback -- need weights to not be null. this is to ensure that the 
