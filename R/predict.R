@@ -538,8 +538,7 @@ predict.merMod <- function(object, newdata=NULL, newparams=NULL,
                 ##    attr(newdata[[j]], "contrasts") <- NULL
                 ## }
 
-              orig.fixed.levs <- get.orig.levs(object, fixed.only=TRUE,
-                                               newdata = newdata)
+                orig.fixed.levs <- get.orig.levs(object, fixed.only=TRUE)
                 mfnew <- suppressWarnings(
                     model.frame(delete.response(terms(object, fixed.only=TRUE,
                                                       data = newdata)),

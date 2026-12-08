@@ -926,3 +926,15 @@ test_that("subsetTheta() matching rules (GH #1025)", {
     rt <- list(cnms = list(Subject = c("a", "b")), reCovs = lme4:::getReCovs(fm3))
     expect_equal(lme4:::subsetTheta(fm3, rt), unname(getME(fm3, "theta")))
 })
+
+test_that("allow.new.levels does not allow new fixed-effect levels (GH #303)", {
+    data <- transform(sleepstudy, group = factor(ifelse(Days < 5, "low", "high")))
+    fit <- lmer(Reaction ~ group + (1 | Subject), data)
+    newdata <- data[1:4, ]
+    newdata$group <- factor(c("other", "low", "low", "low"))
+    expect_error(predict(fit, newdata, allow.new.levels = TRUE), "new level")
+    newdata$group <- factor(rep("low", 4))
+    newdata$Subject <- factor(rep("new subject", 4))
+    expect_equal(predict(fit, newdata, allow.new.levels = TRUE),
+                 predict(fit, newdata, re.form = NA))
+})
