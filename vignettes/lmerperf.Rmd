@@ -118,7 +118,12 @@ the tolerances still further gives convergence warnings.
 
 ## parallelization/BLAS
 
-There are not many options for parallelizing `lme4`. Optimized BLAS does not seem to help much.
+`glmer()` does not start workers to fit a single model. An R installation
+linked to a multithreaded BLAS can still use several CPU cores for linear
+algebra. In R, `extSoftVersion()["BLAS"]` helps identify the library in use.
+If you need to limit the number of threads, consult that library's settings
+and set its thread limit before starting R. Optimized BLAS does not seem to
+help much for typical `lme4` fits.
 
 ## other packages
 
