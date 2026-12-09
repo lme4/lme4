@@ -52,7 +52,11 @@
   \item{cluster.rand}{Function that generates \emph{standardized} random cluster effects.  The function takes one
     argument, the number of random values to generate.}
   \item{weights}{prior weights, as in \code{\link{lmer}} or
-    \code{\link{glmer}}.}
+    \code{\link{glmer}}. For a binomial fit with a two-column response
+    (successes and failures), supply the number of trials for each row
+    when simulating at \code{newdata}, or a single count if every row
+    has the same number of trials. Pass these counts as \code{weights}
+    through \code{...} to \code{simulate.merMod}.}
   \item{offset}{offset, as in \code{\link{glmer}}.}
   \item{allow.new.levels}{(logical) if FALSE (default), then any new
     levels (or \code{NA} values) detected in \code{newdata} will trigger an
