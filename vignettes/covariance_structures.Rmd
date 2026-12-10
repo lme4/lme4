@@ -47,19 +47,18 @@ linear mixed model. In `lme4`, the variance-covariance matrix is constructed by:
 For generalized linear mixed models, $\mathbf \Lambda_\theta$ instead represents the *unscaled* Cholesky factor; that is,
 the scaling term $\sigma^2$ is omitted from the equation above.
 
-The major difference between the five covariance classes (`Covariance.us` (unstructured), `Covariance.diag` (diagonal), `Covariance.cs` (compound symmetry), `Covariance.ar1` (autoregressive order 1), and `Covariance.toep` (Toeplitz)) is in the construction of the the relative Cholesky factor $\mathbf \Lambda_{\mathbf \theta}$.
+The major difference between the five covariance classes (`Covariance.us` (unstructured), `Covariance.diag` (diagonal), `Covariance.cs` (compound symmetry), `Covariance.ar1` (autoregressive order 1), and `Covariance.toep` (Toeplitz)) is in the construction of the relative Cholesky factor $\mathbf \Lambda_{\mathbf \theta}$.
 
 ### Covariance Structures
 
 Suppose that a particular random-effects term has $p_i$ varying effects (i.e., the number of columns of the
-model matrix constructed from the left-hand side `f` of the random-effects formula `(f|g)`.
-If the grouping variable (`g`) has $\ell_i$ levels 
-and $q_i = \ell_i p_i$.
-In general the covariance matrix for the term, $\mathbf \Sigma_i$, is a $q \times q$ block diagonal matrix
+model matrix constructed from the left-hand side `f` of the random-effects formula `(f|g)`).
+If the grouping variable (`g`) has $\ell_i$ levels,
+then $q_i = \ell_i p_i$.
+In general the covariance matrix for the term, $\mathbf \Sigma_i$, is a $q_i \times q_i$ block diagonal matrix
 composed of homogeneous $p_i \times p_i$ blocks; the (relative) Cholesky factor $\boldsymbol \Lambda_i$ has a similar structure. 
 In what follows we will describe the construction of these
 *template matrices*, for either the covariance matrix or the Cholesky factor.
-
 
 The *unstructured covariance*, which is the default 
 in `lme4`, of size $p \times p$ has the following form:
@@ -73,10 +72,9 @@ in `lme4`, of size $p \times p$ has the following form:
 \end{bmatrix}	
 \]
 
-To specify unstructured (general positive-semidefinite) covariances for a particular term, specify either `(f|g)` (as in `lme4` < 2.0)
-or `us(f|g)`.
+To specify unstructured (general positive-semidefinite) covariances for a particular term, specify either `(f|g)` (as in `lme4` < 2.0) or `us(f|g)`.
 
-The next three covariance structures can either be heterogeneous or homogeneous.
+The next four covariance structures can either be heterogeneous or homogeneous.
 If we have a homogeneous covariance structure (`hom = TRUE`), then we assume 
 $\sigma_{1} = \sigma_{2} = \dots = \sigma_{p}$.
 
@@ -98,7 +96,7 @@ the diagonal covariance matrix (and the others described below) depend on the co
 For example, suppose that `f` represents a factor variable with $n$ levels, and that the standard treatment contrasts are used. The template matrices will be $n \times n$.
 
 * If the intercept is not included (i.e. the term is specified as `(0+f|g)` or `(f-1|g)`), then the variances $\sigma^2_1, \dots, \sigma^2_n$ will represent variances of observations in each level of the factor around the population mean;
-* if the intercept is included (the term is specified as `(f|g)` or `(1+f|g)`), $\sigma^2_1$ will represent the among-cluster variance of observations from the first (baseline) level of `f`; $\sigma^2_2, \dots $\sigma^2_n$ will represent variances of *differences* in expected values between observations from levels 2 to $n$ and those in the baseline level.
+* if the intercept is included (the term is specified as `(f|g)` or `(1+f|g)`), $\sigma^2_1$ will represent the among-cluster variance of observations from the first (baseline) level of `f`; $\sigma^2_2, \dots \sigma^2_n$ will represent variances of *differences* in expected values between observations from levels 2 to $n$ and those in the baseline level.
 
 If a different, non-default contrast is used, then the variances describe variation in the corresponding parameters. For example, with successive-difference contrasts (`MASS::contr.sdif()`) $\sigma^2_1$ would estimate among-cluster variance for observations at the first level, $\sigma^2_2$ would estimate variance in the difference between level 2 and level 1, and so forth.
 
@@ -133,32 +131,30 @@ The *AR1 (auto-regressive order 1) covariance* has the following form:
 Unlike the diagonal and compound symmetric structures, by default we assume a
 homogeneous ar1 covariance structure.
 
-Use `ar1(f|g)` or `ar1(f|g, het = TRUE)` to specify an AR1 structure.
+Use `ar1(f|g)` or `ar1(f|g, hom = FALSE)` to specify an AR1 structure.
 
-### Toeplitz
-
-The Toeplitz structure lets the correlation depend only on the lag between
-components, with a free parameter for each lag:
+The *Toeplitz covariance* lets the correlation between two components depend only
+on the lag between them, with a separate correlation for each lag. It has the
+following form:
 \[
-\Sigma_{ij} = \sigma_i\sigma_j \rho_{|i-j|}, \qquad \rho_0 = 1 .
+\mathbf{\Sigma}
+= \begin{bmatrix}
+\sigma^{2}_{1}                    & \sigma_{1}\sigma_{2}\rho_{1}     & \sigma_{1}\sigma_{3}\rho_{2}     & \dots  & \sigma_{1}\sigma_{p}\rho_{p-1} \\
+\sigma_{2}\sigma_{1}\rho_{1}      & \sigma^{2}_{2}                   & \sigma_{2}\sigma_{3}\rho_{1}     & \dots  & \sigma_{2}\sigma_{p}\rho_{p-2} \\
+\sigma_{3}\sigma_{1}\rho_{2}      & \sigma_{3}\sigma_{2}\rho_{1}     & \sigma^{2}_{3}                   & \dots  & \sigma_{3}\sigma_{p}\rho_{p-3} \\
+\vdots                            & \vdots                           & \vdots                           & \ddots & \vdots \\
+\sigma_{p}\sigma_{1}\rho_{p-1}    & \sigma_{p}\sigma_{2}\rho_{p-2}   & \sigma_{p}\sigma_{3}\rho_{p-3}   & \dots  & \sigma^{2}_{p}
+\end{bmatrix}
 \]
-Compound symmetry (all $\rho_k$ equal) and AR1 ($\rho_k = \rho^k$) are special cases.
-Because the set of $(\rho_1, \ldots, \rho_{p-1})$ giving a positive semi-definite matrix is
-not a box, `par` stores instead the $p-1$ *partial autocorrelations*
-$\phi_1 = \rho_1, \phi_2, \ldots, \phi_{p-1}$ (Durbin-Levinson), each constrained to $[-1,1]$;
-any such values give a valid correlation matrix, and $|\phi_k| = 1$ is the singular boundary.
-The Cholesky factor is computed directly from the $\phi_k$.
-`par` is `c(sigma, phi)`; as with the other structures the variance part is a single
-$\sigma$ if `hom = TRUE` and $p$ values otherwise. Unlike `ar1`, Toeplitz models
-are heterogeneous by default.
+Compound symmetry ($\rho_k = \rho$) and AR1 ($\rho_k = \rho^k$) are special cases
+of this correlation pattern. By default, we assume a heterogeneous Toeplitz
+covariance structure.
 
 Use `toep(f|g)` or `toep(f|g, hom = TRUE)` to specify a Toeplitz structure.
-The relative co-factor has no repeated entries, so `theta` has the same
-$p(p+1)/2$ length (and layout) as in the unstructured case.
 
 ### Construction of the Relative Co-factor
 
-For the unstructured covariance matrix, `lme4` estimates the following parameters in `par`:
+For the *unstructured covariance* matrix, `lme4` estimates the following parameters in `par`:
 $\mathbf{\theta} = (\theta_{1}, \theta_{2}, \dots, \theta_{p(p+1)/2})$ to construct the relative
 co-factor ${\mathbf \Lambda}_{\mathbf{\theta}}$ (this procedure is the same as in pre-2.0 versions of `lme4`):
 \[
@@ -171,7 +167,7 @@ co-factor ${\mathbf \Lambda}_{\mathbf{\theta}}$ (this procedure is the same as i
 \end{bmatrix}
 \]
 
-The definition of the parameter vectors differs for the other covariance structures. In the diagonal covariance matrix 
+The definition of the parameter vectors differs for the other covariance structures. In the *diagonal covariance* matrix 
 case, $\mathbf{\theta}$ (or `par`) only contains the standard deviations. 
 The relative co-factor ${\mathbf \Lambda}_{\mathbf{\theta}}$ is:
 \[
@@ -184,7 +180,7 @@ The relative co-factor ${\mathbf \Lambda}_{\mathbf{\theta}}$ is:
 \end{bmatrix}
 \]
 
-For the compound symmetry covariance structure, the parameter 
+For the *compound symmetry covariance* structure, the parameter 
 vector `par` contains the $p$ standard deviations $(\sigma_1, \sigma_2, \ldots, \sigma_p)$ 
 and the common correlation $\rho$. In contrast to `glmmTMB`, the correlation is estimated on its original scale (bounded between -1 and 1), rather than on an unconstrained, transformed scale.
 
@@ -217,7 +213,7 @@ Users can extract the values $\theta_{ij}$ via the `getTheta()` function
 of the `Covariance.cs` object, in which `theta` will be a vector in the column-wise 
 elements of ${\mathbf \Lambda}$.
  
-The setup is similar for the autoregressive order 1 (AR1) covariance structure. 
+The setup is similar for the *AR1 covariance* structure. 
 Again, the parameter vector contains the $p$ standard deviations 
 $(\sigma_1, \sigma_2, \ldots, \sigma_p)$ and the autocorrelation parameter 
 $\rho$. The relative co-factor ${\mathbf \Lambda}_{\mathbf{\theta}}$ is a lower 
@@ -232,8 +228,52 @@ The elements $\theta_{ij}$ are given by:
 \end{cases}
 \]
 Again, these values can be extracted using `getTheta()` function 
-of the `Covariance.ar1` object, in which `theta` will be still be a vector in 
+of the `Covariance.ar1` object, in which `theta` will still be a vector in 
 the column-wise elements of ${\mathbf \Lambda}$.
+
+For the *Toeplitz covariance* structure, `par` contains the standard deviation
+parameters $\sigma_1, \ldots, \sigma_p$ (a single $\sigma_1$ if `hom = TRUE`),
+followed by $p-1$ partial autocorrelations $\phi_1, \ldots, \phi_{p-1}$. 
+We do not estimate $\rho_1, \ldots, \rho_{p-1}$ directly because the valid range of each one depends on the others. Each $\phi_k$ can instead take any value in $[-1, 1]$
+independently, and every such choice gives a positive semi-definite correlation
+matrix. If $|\phi_k| = 1$ for some $k$, that matrix is singular.
+
+We build the Cholesky factor from the partial autocorrelations using the
+Durbin-Levinson recursion. Set $v_1 = 1$. For $k = 1, \ldots, p-1$, compute
+\[
+a_{k,k} = \phi_k, \qquad
+a_{k,j} = a_{k-1,j} - \phi_k a_{k-1,k-j} \quad (j < k), \qquad
+v_{k+1} = v_k (1 - \phi_k^2).
+\]
+Collect these coefficients in the unit lower triangular matrix $\mathbf A$:
+\[
+\mathbf A = \begin{bmatrix}
+1            & 0              & 0              & \cdots & 0 \\
+-a_{1,1}     & 1              & 0              & \cdots & 0 \\
+-a_{2,2}     & -a_{2,1}       & 1              & \cdots & 0 \\
+\vdots       & \vdots         & \vdots         & \ddots & \vdots \\
+-a_{p-1,p-1} & -a_{p-1,p-2}   & -a_{p-1,p-3}   & \cdots & 1
+\end{bmatrix},
+\]
+so that row $k+1$ holds the order-$k$ coefficients in reverse order. Let
+$\mathbf D = \textrm{diag}(v_1, \ldots, v_p)$. Then
+
+\[
+\mathbf \Lambda_{\mathbf \theta} =
+\textrm{diag}(\sigma_1, \ldots, \sigma_p) \, \mathbf A^{-1} \mathbf D^{1/2} .
+\]
+
+Its elements are
+\[
+\theta_{ij} = \begin{cases}
+ \sigma_i \left(\mathbf A^{-1}\right)_{ij} \sqrt{v_j} & \text{if } i \geq j \\[0.5em]
+ 0 & \text{if } i < j \text{ (above diagonal)}
+\end{cases}
+\]
+where $\sigma_i = \sigma_1$ for all $i$ if `hom = TRUE`. 
+Users can extract the values $\theta_{ij}$ with the `getTheta()` function of the
+`Covariance.toep` object, which returns the $p(p+1)/2$ elements with $i \geq j$
+in column-wise order.
 
 ### Extracting model components
 
