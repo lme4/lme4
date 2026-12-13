@@ -182,7 +182,11 @@ The relative co-factor ${\mathbf \Lambda}_{\mathbf{\theta}}$ is:
 
 For the *compound symmetry covariance* structure, the parameter 
 vector `par` contains the $p$ standard deviations $(\sigma_1, \sigma_2, \ldots, \sigma_p)$ 
-and the common correlation $\rho$. In contrast to `glmmTMB`, the correlation is estimated on its original scale (bounded between -1 and 1), rather than on an unconstrained, transformed scale.
+and the common correlation $\rho$. 
+
+In contrast to `glmmTMB`, the correlation is estimated on its original scale, constrained to
+$-1/(p-1) \le \rho \le 1$ (the range for which the compound symmetric correlation matrix is
+positive semi-definite), rather than on an unconstrained, transformed scale.
 
 The relative co-factor ${\mathbf \Lambda}_{\mathbf{\theta}}$ is a lower triangular $p \times p$ matrix. Consider the form:
 \[
