@@ -486,6 +486,20 @@ predict.merMod <- function(object, newdata=NULL, newparams=NULL,
     if (!is.null(newparams))
         object <- setParams(object,newparams)
 
+    ## explicit na.action = na.pass with newdata = NULL: the model frame
+    ## has lost the rows dropped by the fit, so predict from the
+    ## original data (GH #505)
+    if (is.null(newdata) && !missing(na.action) &&
+        identical(na.action, na.pass) &&
+        length(fit.na <- attr(object@frame, "na.action")) > 0) {
+        newdata <- tryCatch(getData(object), error = function(e) NULL)
+        if (!is.data.frame(newdata) ||
+            nrow(newdata) != nrow(object@frame) + length(fit.na))
+            stop("cannot recover the original data (including rows with ",
+                 "missing values) to predict with na.action = na.pass; ",
+                 "supply 'newdata'")
+    }
+
     if (is.null(newdata) && is.null(re.form) &&
         is.null(newparams) && !random.only) {
         ## raw predict() call, just return fitted values
