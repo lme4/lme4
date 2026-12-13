@@ -27,6 +27,9 @@
   }
   \subsection{BUG FIXES}{
     \itemize{
+      \item \code{weights()} for \code{merMod} fits now returns a vector
+      named with the model-frame row names, like \code{fitted()}
+      (GH #207).
       \item \code{profile()} of the fixed effects of an \code{lmer} fit
       with a structured covariance (\code{cs}, \code{ar1}, \code{toep})
       no longer fails with "objective in x0 returns NA": the upper
