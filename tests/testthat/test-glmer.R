@@ -520,3 +520,19 @@ test_that("0/1 responses with fractional weights match fractional responses (GH 
     }
   }
 })
+
+test_that("simulate() with newdata for cbind binomial responses (GH #336)", {
+  gm <- glmer(cbind(incidence, size - incidence) ~ period + (1 | herd),
+              cbpp, family = binomial)
+  nd <- cbpp[1:10, ]
+  expect_no_warning(s <- simulate(gm, nsim = 3, newdata = nd,
+                                  allow.new.levels = TRUE, seed = 1))
+  expect_equal(dim(s), c(10, 3))
+  expect_true(all(vapply(s, function(x) all(rowSums(x) == nd$size), NA)))
+  ## the 'weights' argument gives the sizes when the response is absent
+  nd2 <- nd[c("period", "herd")]
+  expect_error(simulate(gm, newdata = nd2), "weights")
+  expect_no_warning(s2 <- simulate(gm, nsim = 2, newdata = nd2,
+                                   weights = nd$size, seed = 1))
+  expect_true(all(vapply(s2, function(x) all(rowSums(x) == nd$size), NA)))
+})
