@@ -238,8 +238,26 @@ the column-wise elements of ${\mathbf \Lambda}$.
 For the *Toeplitz covariance* structure, `par` contains the standard deviation
 parameters $\sigma_1, \ldots, \sigma_p$ (a single $\sigma_1$ if `hom = TRUE`),
 followed by $p-1$ partial autocorrelations $\phi_1, \ldots, \phi_{p-1}$. 
-We do not estimate $\rho_1, \ldots, \rho_{p-1}$ directly because the valid range of each one depends on the others. Each $\phi_k$ can instead take any value in $[-1, 1]$
-independently, and every such choice gives a positive semi-definite correlation
+We do not estimate $\rho_1, \ldots, \rho_{p-1}$ directly because the valid range of each one depends on the others. 
+
+As a reminder, a correlation matrix must be positive semi-definite, which requires all of its principal minors to be non-negative.
+For a Toeplitz structure these conditions link $\rho_1, \dots, \rho_{p-1}$, so the allowed range of
+each $\rho_m$ depends on the values of the others.
+For example, consider a $3 \times 3$ correlation matrix $\mathbf{\Sigma}$:
+\begin{equation*}
+  \mathbf{\Sigma} =
+  \begin{bmatrix}
+    1      & \rho_1 & \rho_2 \\
+    \rho_1 & 1      & \rho_1 \\
+    \rho_2 & \rho_1 & 1
+  \end{bmatrix}
+\end{equation*}
+when $p = 3$ the determinant of the correlation matrix is
+$(1 - \rho_2)(1 + \rho_2 - 2\rho_1^2)$, and the remaining minors only require $|\rho_1|, |\rho_2| \le 1$.
+The determinant is non-negative only if $\rho_2 \ge 2\rho_1^2 - 1$.
+If $\rho_1 = 0.9$, then $\rho_2$ must be at least $0.62$, whereas if $\rho_1 = 0$, then $\rho_2$ can be anywhere in $[-1, 1]$.
+
+Each $\phi_k$, which is used to estimate the values of $\rho_{k}$, can instead take any value in $[-1, 1]$ independently, and every such choice gives a positive semi-definite correlation
 matrix. If $|\phi_k| = 1$ for some $k$, that matrix is singular.
 
 We build the Cholesky factor from the partial autocorrelations using the
