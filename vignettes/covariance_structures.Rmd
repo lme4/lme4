@@ -117,7 +117,7 @@ By default, we assume a heterogeneous compound symmetric covariance structure.
 
 Use `cs(f|g)` or `cs(f|g, hom = TRUE)` to specify a compound symmetric structure.
 
-The *AR1 (auto-regressive order 1) covariance* has the following form:
+The *AR1 (autoregressive order 1) covariance* has the following form:
 \[
 \mathbf{\Sigma}
 = \begin{bmatrix}
