@@ -261,7 +261,8 @@ Each $\phi_k$, which is used to estimate the values of $\rho_{k}$, can instead t
 matrix. If $|\phi_k| = 1$ for some $k$, that matrix is singular.
 
 We build the Cholesky factor from the partial autocorrelations using the
-Durbin-Levinson recursion. Set $v_1 = 1$. For $k = 1, \ldots, p-1$, compute
+Durbin-Levinson recursion. Further details can be found in Proposition 5.2.1 of @brockwell1991time. 
+Set $v_1 = 1$. For $k = 1, \ldots, p-1$, compute
 \[
 a_{k,k} = \phi_k, \qquad
 a_{k,j} = a_{k-1,j} - \phi_k a_{k-1,k-j} \quad (j < k), \qquad
