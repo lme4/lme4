@@ -2473,13 +2473,17 @@ weights.merMod <- function(object, type = c("prior","working"), ...) {
     return(res)
 }
 
-## utility function: x is a ranef.mer object, nx is the name of an element
-asDf0 <- function(x,nx,id=FALSE) {
+## convert a single ranef.mer component to a long-format data frame
+## @param x a ranef.mer object
+## @param nx the name of an element
+## @param id add the name as an 'id' column?
+## @value returns a long-format data frame
+asDf0 <- function(x, nx, id=FALSE) {
     xt <- x[[nx]]
     ss <- stack(xt)
     ss$ind <- factor(as.character(ss$ind), levels = colnames(xt))
     ss$.nn <- rep.int(reorder(factor(rownames(xt)), xt[[1]],
-                              FUN = mean,sort = sort), ncol(xt))
+                              FUN = mean), ncol(xt))
     ## allow 'postVar' *or* 'condVar' names
     pv <- attr(xt,"postVar")
     if (is.null(pv)) {

@@ -118,6 +118,9 @@
       environment.
       \item \code{hatvalues} for GLMMs now (correctly) uses working
       weights, matching results from \code{glmmTMB} and \code{spaMM}
+      \item Q-Q plots (\code{qqmath}) now work correctly for models
+      with multiple random effects terms with the same grouping variable
+      (GH #715, Gerrit Eichner via r-sig-mixed-models)
     }
   }
 }

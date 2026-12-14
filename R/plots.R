@@ -75,10 +75,9 @@ qqmath.ranef.mer <- function(x, data, main = TRUE, level = 0.95, ...)
     f <- function(nx) {
         xt <- x[[nx]]
         mtit <- if(main) nx # else NULL
-        if (!is.null(pv <- attr(xt, "postVar")))
+        if (!is.null(attr(xt, "postVar")))
         {
-            d <- dim(pv)
-            se <- vapply(seq_len(d[1]), function(i) sqrt(pv[i, i, ]), numeric(d[3]))
+            se <- asDf0(x, nx)$se
             nr <- nrow(xt)
             nc <- ncol(xt)
             ord <- unlist(lapply(xt, order)) + rep((0:(nc - 1)) * nr, each = nr)
