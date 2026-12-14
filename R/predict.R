@@ -798,7 +798,7 @@ simulate.merMod <- function(object, nsim = 1, seed = NULL, use.u = FALSE,
 
       assign("weights",
              if (!is.null(weights)) weights
-             else if (is.null(newdata)) weights(object)
+             else if (is.null(newdata)) object@resp$weights
              else { nullWts <- TRUE; rep(1, nrow(newdata)) },
              environment(formula))
 
@@ -812,7 +812,8 @@ simulate.merMod <- function(object, nsim = 1, seed = NULL, use.u = FALSE,
       ## (these were not set by the user, so derive from the fitted object)
       if (is.null(weights)) {
         if (is.null(newdata)) {
-          weights <- weights(object)
+          ## not weights(object), which is padded with NAs under na.exclude
+          weights <- object@resp$weights
         } else {
           nullWts <- TRUE
           weights <- rep(1, nrow(newdata))
