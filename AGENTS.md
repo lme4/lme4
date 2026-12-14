@@ -39,9 +39,12 @@ ones that matter most for automated or LLM-assisted work.
   gated behind `skip_on_cran()`.
 - `R CMD check` rebuilds the vignettes, which call many lme4 functions in
   ways the tests don't; run it (not just the tests) before reporting that a
-  change works. Build the tarball with `R CMD build --compact-vignettes=both`
-  before checking it; otherwise the check warns about the size of the
-  vignette PDFs.
+  change works. Run the tests and the check with the environment variable
+  `LME4_TEST_LEVEL` set to 2 or higher (e.g.
+  `LME4_TEST_LEVEL=2 R CMD check ...`), as the GitHub CI does; the default
+  level (1) skips many tests. Build the tarball with
+  `R CMD build --compact-vignettes=both` before checking it; otherwise the
+  check warns about the size of the vignette PDFs.
 - Any user-visible change, including a bug fix, breaks backward compatibility
   and may break some of lme4's several hundred downstream packages. Flag such
   changes explicitly in the PR description.

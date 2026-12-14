@@ -31,9 +31,12 @@ fixes, and code contributions are all welcome.
   has several hundred reverse dependencies on CRAN). Point out such changes
   explicitly in the PR description.
 - Run the relevant tests locally before submitting, and say which tests you
-  ran. `R CMD check` also rebuilds the vignettes, which exercise a lot of the
-  package. Use `R CMD build --compact-vignettes=both` to build the tarball
-  for checking, to avoid a warning about the size of the vignette PDFs.
+  ran. Set the environment variable `LME4_TEST_LEVEL` to 2 or higher when
+  testing (e.g. `LME4_TEST_LEVEL=2 R CMD check ...`), as our GitHub CI does;
+  the default level (1) skips many tests. `R CMD check` also rebuilds the
+  vignettes, which exercise a lot of the package. Use
+  `R CMD build --compact-vignettes=both` to build the tarball for checking,
+  to avoid a warning about the size of the vignette PDFs.
 
 ## Contributions written with AI/LLM assistance
 
