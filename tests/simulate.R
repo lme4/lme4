@@ -178,5 +178,24 @@ stopifnot(all.equal(s7,s1))
 
 ## TO DO: wider range of tests, including offsets ...
 
+## TO DO: wider range of tests, including offsets ...
+
 }# R >= 3.0.0
 } ## testLevel>1
+
+## inverse Gaussian simulation: correct shape parameter (GH #1059)
+if (requireNamespace("statmod", quietly = TRUE)) {
+    sigma.audit_ig <- function(object, ...) object$sigma
+
+    obj <- structure(list(sigma = 0.25), class = "audit_ig")
+
+    set.seed(123)
+    observed <- lme4:::inverse.gaussian_simfun(
+        object = obj, nsim = 10, ftd = 1, wts = 1
+    )
+
+    set.seed(123)
+    expected <- statmod::rinvgauss(10, mean = 1, shape = 16)
+
+    stopifnot(all.equal(observed, expected))
+}
