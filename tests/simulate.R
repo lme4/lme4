@@ -178,8 +178,6 @@ stopifnot(all.equal(s7,s1))
 
 ## TO DO: wider range of tests, including offsets ...
 
-## TO DO: wider range of tests, including offsets ...
-
 }# R >= 3.0.0
 } ## testLevel>1
 
