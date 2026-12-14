@@ -589,6 +589,31 @@ test_that("NA + re.form = NULL + simulate OK (GH #737)", {
     expect_equal(length(ss3), nrow(d))
 })
 
+test_that("simulate with na.exclude matches na.omit (weights not NA-padded)", {
+    d <- sleepstudy
+    d$Reaction[c(1, 5, 20)] <- NA
+    d$w <- rep(1:3, length.out = nrow(d))
+    fm_omit <- lmer(Reaction ~ Days + (1 | Subject), d, weights = w)
+    fm_excl <- update(fm_omit, na.action = na.exclude)
+    s_omit <- simulate(fm_omit, nsim = 2, seed = 101)
+    s_excl <- simulate(fm_excl, nsim = 2, seed = 101)
+    expect_equal(dim(s_excl), c(nrow(d), 2L))
+    expect_equal(unname(as.matrix(na.omit(s_excl))),
+                 unname(as.matrix(s_omit)))
+
+    set.seed(101)
+    dd <- data.frame(x = rnorm(100), f = factor(rep(1:10, 10)))
+    dd$y <- rgamma(100, shape = 2, rate = 2 / exp(1 + 0.3 * dd$x))
+    dd$y[c(3, 7)] <- NA
+    g_omit <- glmer(y ~ x + (1 | f), dd, family = Gamma(link = "log"),
+                    control = glmerControl(check.conv.singular = "ignore"))
+    g_excl <- update(g_omit, na.action = na.exclude)
+    gs_omit <- simulate(g_omit, seed = 101)
+    gs_excl <- simulate(g_excl, seed = 101)
+    expect_equal(nrow(gs_excl), nrow(dd))
+    expect_equal(unname(gs_excl[[1]][-c(3, 7)]), unname(gs_omit[[1]]))
+})
+
 ## GH 691 parts 1 and 2
 test_that("predict works with factors in left-out REs", {
     set.seed(101)
