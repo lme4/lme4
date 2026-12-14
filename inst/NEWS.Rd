@@ -30,6 +30,11 @@
   }
   \subsection{BUG FIXES}{
     \itemize{
+      \item \code{simulate()} for inverse Gaussian GLMMs now uses
+      the correct conditional variance \eqn{\mu^3\sigma^2/w_i};
+      previously it used \eqn{\mu^3\sigma/w_i}. This also affects
+      \code{bootMer()} and \code{confint(method = "boot")}
+      (GH #1059, @ReneMalenfant).
       \item \code{simulate()} for \code{lmer} fits with prior weights
       now gives residuals variance \eqn{\sigma^2/w_i}; previously it
       ignored the weights. This also affects \code{bootMer()} and
