@@ -27,6 +27,10 @@
   }
   \subsection{BUG FIXES}{
     \itemize{
+      \item \code{simulate()} for \code{lmer} fits with prior weights
+      now gives residuals variance \eqn{\sigma^2/w_i}; previously it
+      ignored the weights. This also affects \code{bootMer()} and
+      \code{confint(method = "boot")} (GH #1057, @ReneMalenfant).
       \item \code{profile()} of the fixed effects of an \code{lmer} fit
       with a structured covariance (\code{cs}, \code{ar1}, \code{toep})
       no longer fails with "objective in x0 returns NA": the upper
