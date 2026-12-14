@@ -1,6 +1,5 @@
 misc
 testsx
-do-roxy*
 ^.*\.Rproj$
 \.yml$
 Makefile
