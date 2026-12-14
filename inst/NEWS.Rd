@@ -30,6 +30,10 @@
   }
   \subsection{BUG FIXES}{
     \itemize{
+      \item \code{simulate()} for \code{lmer} fits with prior weights
+      now gives residuals variance \eqn{\sigma^2/w_i}; previously it
+      ignored the weights. This also affects \code{bootMer()} and
+      \code{confint(method = "boot")} (GH #1057, @ReneMalenfant).
       \item \code{weights()} for \code{merMod} fits now returns a vector
       named with the model-frame row names, like \code{fitted()}
       (GH #207).

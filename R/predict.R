@@ -948,7 +948,7 @@ simulate.merMod <- function(object, nsim = 1, seed = NULL, use.u = FALSE,
                                ## residual contribution:
                                if (cond.sim)
                                    # always rnorm regardless of cluster.rand
-                                   matrix(rnorm(n * nsim), ncol = nsim)
+                                   matrix(rnorm(n * nsim), ncol = nsim) / sqrt(weights %||% 1)
                                else 0)
     } else if (isGLMM(object)) {
         ## GLMM
