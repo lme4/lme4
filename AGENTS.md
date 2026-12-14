@@ -30,6 +30,9 @@ ones that matter most for automated or LLM-assisted work.
 
 - The R package is at the top level of the repository: R code in `R/`, C++
   (RcppEigen) code in `src/`, vignettes in `vignettes/`.
+- Documentation is *not* generated with roxygen2: edit the `.Rd` files in
+  `man/` directly, and add exports to `NAMESPACE` by hand. Don't add roxygen
+  comments or run `roxygen2::roxygenise()`.
 - Add a NEWS entry to `inst/NEWS.Rd` and regression tests under
   `tests/testthat/`. Tests that take more than a few seconds should run only
   at a higher test level (`LME4_TEST_LEVEL`; see `tests/README.md`) or be

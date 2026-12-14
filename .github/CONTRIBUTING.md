@@ -20,6 +20,8 @@ fixes, and code contributions are all welcome.
   it. This saves effort on both sides.
 - Keep each pull request focused on a single problem. If you have found
   several problems, separate PRs are easier to review than one large one.
+- lme4 does not use roxygen2: edit the help pages in `man/` and the
+  `NAMESPACE` file directly.
 - Include a NEWS entry (`inst/NEWS.Rd`) and regression tests
   (`tests/testthat/`). If the new tests add more than a few seconds of
   check time, run them only at a higher test level (`LME4_TEST_LEVEL`; see
