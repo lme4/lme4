@@ -12,9 +12,9 @@ test_that("weights for lmer is always 1", {
   expect_equal(length(wgt_prior), nrow(sleepstudy))
   expect_equal(length(wgt_working), nrow(sleepstudy))
   ## checking it is indeed always a vector of 1
-  expect_equal(wgt_default, rep(1, nrow(sleepstudy)))
-  expect_equal(wgt_prior, rep(1, nrow(sleepstudy)))
-  expect_equal(wgt_working, rep(1, nrow(sleepstudy)))
+  expect_equal(unname(wgt_default), rep(1, nrow(sleepstudy)))
+  expect_equal(unname(wgt_prior), rep(1, nrow(sleepstudy)))
+  expect_equal(unname(wgt_working), rep(1, nrow(sleepstudy)))
 })
 
 test_that("testing na.action", {
@@ -98,4 +98,16 @@ test_that("nobs() of nlmer keeps zero prior weights to match its likelihood", {
   nz <- nlmer(circumference ~ SSlogis(age, Asym, xmid, scal) ~ Asym | Tree,
               or, start = c(Asym = 200, xmid = 725, scal = 350), weights = wo)
   expect_equal(nobs(nz), nrow(or))
+})
+
+test_that("weights are named like fitted values (GH #207)", {
+  sstud <- sleepstudy
+  sstud$Reaction[1] <- NA
+  fm1 <- lmer(Reaction ~ Days + (Days | Subject), sstud)
+  fm1.exclude <- update(fm1, na.action = na.exclude)
+  expect_identical(names(weights(fm1)), names(fitted(fm1)))
+  expect_identical(names(weights(fm1, "working")), names(fitted(fm1)))
+  expect_identical(names(weights(fm1.exclude)), names(fitted(fm1.exclude)))
+  expect_true(is.na(weights(fm1.exclude)[1]))
+  expect_identical(names(weights(fm1.exclude))[1], "1")
 })
