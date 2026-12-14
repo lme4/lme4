@@ -23,6 +23,9 @@
       \item modified the check of non-monotonicity to count nearly
       flat profiles (within floating-point error) as non-monotonic and
       revert to linear interpolation
+      \item \code{hatvalues} no longer warns on GLMM fits, now that the
+      hat matrix for GLMMs (correctly) uses working weights; hat values
+      have changed from previous values
     }
   }
   \subsection{BUG FIXES}{
@@ -113,6 +116,8 @@
       \item A fit whose optimizer returned a non-zero convergence code
       no longer creates a variable \code{curWarnings} in the global
       environment.
+      \item \code{hatvalues} for GLMMs now (correctly) uses working
+      weights, matching results from \code{glmmTMB} and \code{spaMM}
     }
   }
 }

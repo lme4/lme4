@@ -1719,13 +1719,13 @@ residuals.glmResp <- function(object, type = c("deviance", "pearson",
 }
 
 hatvalues.merMod <- function(model, fullHatMatrix = FALSE, ...) {
-    if(isGLMM(model)) warning("the hat matrix may not make sense for GLMMs")
     ## FIXME:  add restriction for NLMMs?
 
-    ## prior weights, W ^ {1/2} :
+    ## Use the weights from the predictor factorization.
+    weightType <- if (isGLMM(model)) "working" else "prior"
     ## weights() will restore NA values if na.action = na.exclude,
     ##  need to drop them for now and restore at the end
-    sqrtW <- Diagonal(x = na.omit(sqrt(weights(model, type = "prior"))))
+    sqrtW <- Diagonal(x = na.omit(sqrt(weights(model, type = weightType))))
     vList <- getME(model, c("L", "Lambdat", "Zt", "RX", "X", "RZX"))
     ## CL:= right factor of the random-effects component of the hat matrix  (64)
     CL <- with(vList,
