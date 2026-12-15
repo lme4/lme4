@@ -30,6 +30,11 @@
   }
   \subsection{BUG FIXES}{
     \itemize{
+      \item \code{predict.merMod()} with \code{newdata = NULL} and an
+      explicit \code{na.action = na.pass} now returns one prediction per
+      row of the original data, including rows omitted from the fit
+      because of missing values; it stops with an informative error if
+      the original data cannot be found (GH #505).
       \item \code{simulate()} for inverse Gaussian GLMMs now uses
       the correct conditional variance \eqn{\mu^3\sigma^2/w_i};
       previously it used \eqn{\mu^3\sigma/w_i}. This also affects
