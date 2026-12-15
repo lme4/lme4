@@ -1158,7 +1158,7 @@ inverse.gaussian_simfun <- function(object, nsim, ftd=fitted(object),
            " in order to simulate inverse-Gaussian distributions")
     }
     statmod::rinvgauss(nsim * length(ftd), mean = ftd,
-                       shape= wts/sigma(object))
+                       shape= wts/sigma(object)^2)
 }
 
 ## in the original MASS version, .Theta is assigned into the environment

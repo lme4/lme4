@@ -320,8 +320,9 @@ test_that("simulation works for inverse gaussian", {
     ## profiled rather than fixed at 1 for free-dispersion families), and
     ## again for disp_dof_correction=TRUE (now the default), which applies
     ## an n-qEff degrees-of-freedom correction on top -- see
-    ## misc/Gamma_GLMM/README_Gamma_GLMMs.md
-    expect_equal(mean(simulate(model_fit)[[1]]), 1.022158676022,
+    ## misc/Gamma_GLMM/README_Gamma_GLMMs.md -- and again for the corrected
+    ## inverse Gaussian shape parameter (GH #1059)
+    expect_equal(mean(simulate(model_fit)[[1]]), 1.005699577486,
                  tolerance=1e-5)
 })
 
@@ -440,12 +441,13 @@ if (requireNamespace("statmod")) {
     ## profiled rather than fixed at 1 for free-dispersion families), and
     ## again for disp_dof_correction=TRUE (now the default), which applies
     ## an n-qEff degrees-of-freedom correction on top -- see
-    ## misc/Gamma_GLMM/README_Gamma_GLMMs.md
+    ## misc/Gamma_GLMM/README_Gamma_GLMMs.md -- and again for the corrected
+    ## inverse Gaussian shape parameter (GH #1059)
     expect_equal(head(unlist(simulate(m))),
-                 c(sim_11 = 0.453344718811628, sim_12 = 0.64148773286959,
-                   sim_13 = 0.484750314445057,
-                   sim_14 = 0.164012565637704, sim_15 = 0.253683796505627,
-                   sim_16 = 0.983549319252098), tolerance=1e-7)
+                 c(sim_11 = 0.45375712846596, sim_12 = 0.643955847552921,
+                   sim_13 = 0.48547047543821,
+                   sim_14 = 0.162810407574563, sim_15 = 0.252664951304902,
+                   sim_16 = 0.990591805105446), tolerance=1e-7)
   })
 }
 
