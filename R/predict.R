@@ -812,7 +812,7 @@ simulate.merMod <- function(object, nsim = 1, seed = NULL, use.u = FALSE,
 
       assign("weights",
              if (!is.null(weights)) weights
-             else if (is.null(newdata)) weights(object)
+             else if (is.null(newdata)) object@resp$weights
              else { nullWts <- TRUE; rep(1, nrow(newdata)) },
              environment(formula))
 
@@ -826,7 +826,8 @@ simulate.merMod <- function(object, nsim = 1, seed = NULL, use.u = FALSE,
       ## (these were not set by the user, so derive from the fitted object)
       if (is.null(weights)) {
         if (is.null(newdata)) {
-          weights <- weights(object)
+          ## not weights(object), which is padded with NAs under na.exclude
+          weights <- object@resp$weights
         } else {
           nullWts <- TRUE
           weights <- rep(1, nrow(newdata))
@@ -962,7 +963,7 @@ simulate.merMod <- function(object, nsim = 1, seed = NULL, use.u = FALSE,
                                ## residual contribution:
                                if (cond.sim)
                                    # always rnorm regardless of cluster.rand
-                                   matrix(rnorm(n * nsim), ncol = nsim)
+                                   matrix(rnorm(n * nsim), ncol = nsim) / sqrt(weights %||% 1)
                                else 0)
     } else if (isGLMM(object)) {
         ## GLMM
@@ -1171,7 +1172,7 @@ inverse.gaussian_simfun <- function(object, nsim, ftd=fitted(object),
            " in order to simulate inverse-Gaussian distributions")
     }
     statmod::rinvgauss(nsim * length(ftd), mean = ftd,
-                       shape= wts/sigma(object))
+                       shape= wts/sigma(object)^2)
 }
 
 ## in the original MASS version, .Theta is assigned into the environment

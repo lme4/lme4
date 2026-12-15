@@ -1719,13 +1719,13 @@ residuals.glmResp <- function(object, type = c("deviance", "pearson",
 }
 
 hatvalues.merMod <- function(model, fullHatMatrix = FALSE, ...) {
-    if(isGLMM(model)) warning("the hat matrix may not make sense for GLMMs")
     ## FIXME:  add restriction for NLMMs?
 
-    ## prior weights, W ^ {1/2} :
+    ## Use the weights from the predictor factorization.
+    weightType <- if (isGLMM(model)) "working" else "prior"
     ## weights() will restore NA values if na.action = na.exclude,
     ##  need to drop them for now and restore at the end
-    sqrtW <- Diagonal(x = na.omit(sqrt(weights(model, type = "prior"))))
+    sqrtW <- Diagonal(x = na.omit(sqrt(weights(model, type = weightType))))
     vList <- getME(model, c("L", "Lambdat", "Zt", "RX", "X", "RZX"))
     ## CL:= right factor of the random-effects component of the hat matrix  (64)
     CL <- with(vList,
@@ -2457,6 +2457,7 @@ summary.summary.merMod <- function(object, varcov = TRUE, ...) {
 weights.merMod <- function(object, type = c("prior","working"), ...) {
     type <- match.arg(type)
     res <- if (type == "prior") object@resp$weights else object@pp$Xwts^2
+    names(res) <- rownames(model.frame(object)) %||% seq_along(res)
     res <- napredict(na.action(object), res)
 
     ## the working weights available through pp$Xwts should be
@@ -2472,13 +2473,17 @@ weights.merMod <- function(object, type = c("prior","working"), ...) {
     return(res)
 }
 
-## utility function: x is a ranef.mer object, nx is the name of an element
-asDf0 <- function(x,nx,id=FALSE) {
+## convert a single ranef.mer component to a long-format data frame
+## @param x a ranef.mer object
+## @param nx the name of an element
+## @param id add the name as an 'id' column?
+## @value returns a long-format data frame
+asDf0 <- function(x, nx, id=FALSE) {
     xt <- x[[nx]]
     ss <- stack(xt)
     ss$ind <- factor(as.character(ss$ind), levels = colnames(xt))
     ss$.nn <- rep.int(reorder(factor(rownames(xt)), xt[[1]],
-                              FUN = mean,sort = sort), ncol(xt))
+                              FUN = mean), ncol(xt))
     ## allow 'postVar' *or* 'condVar' names
     pv <- attr(xt,"postVar")
     if (is.null(pv)) {
