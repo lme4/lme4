@@ -585,7 +585,7 @@ predict.merMod <- function(object, newdata=NULL, newparams=NULL,
                        ## FIXME: this doesn't solve the problem if columns of model frame and data
                        ## diverge (e.g. transformed objects [log(x)], offsets [offset(x)] ... will
                        ## fail farther along
-                       tryCatch(getData(object),
+                       tryCatch(fitted_rows(object, getData(object)),
                                 error = function(e) object@frame)
                    } else newdata
             newRE <- mkNewReTrms(object, rfd, re.form, na.action=na.action,
@@ -1182,3 +1182,14 @@ simfunList <- list(gaussian = gaussian_simfun,
                    Gamma    = Gamma_simfun,
                    negative.binomial = negative.binomial_simfun,
                    inverse.gaussian = inverse.gaussian_simfun)
+
+## The rows of the original data that `subset` kept, including those
+## dropped for missing values, so they line up with the na.action
+## attribute of the model frame (#1065).
+fitted_rows <- function(object, data) {
+    if (is.null(object@call$subset)) return(data)
+    kept <- c(rownames(object@frame), names(attr(object@frame, "na.action")))
+    rows <- rownames(data) %in% kept
+    if (sum(rows) != length(kept)) stop("cannot match the subset to the data")
+    data[rows, , drop = FALSE]
+}

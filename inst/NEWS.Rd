@@ -30,6 +30,11 @@
   }
   \subsection{BUG FIXES}{
     \itemize{
+      \item \code{predict()} with an explicit \code{re.form}, and
+      \code{simulate()} with \code{re.form = NULL} or \code{use.u = TRUE},
+      no longer fail for models fitted with \code{subset}: the random
+      effects are evaluated on the rows the model was fitted to, not on
+      the whole data (GH #1065).
       \item \code{simulate()} for inverse Gaussian GLMMs now uses
       the correct conditional variance \eqn{\mu^3\sigma^2/w_i};
       previously it used \eqn{\mu^3\sigma/w_i}. This also affects
