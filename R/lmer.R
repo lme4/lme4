@@ -959,7 +959,7 @@ fitted.merMod <- function(object, ...) {
     }
     nm <- rownames(model.frame(object)) %||% seq_along(xx)
     names(xx) <- nm
-    if (!is.null(fit.na.action <- attr(model.frame(object),"na.action")))
+    if (!is.null(fit.na.action <- na.action(model.frame(object))))
         napredict(fit.na.action, xx)
     else
         xx
@@ -1427,7 +1427,7 @@ refit.merMod <- function(object,
                 newrespSub
             names(object@frame)[rcol] <- deparse(newrespSub)
         }
-        if (!is.null(na.act <- attr(object@frame,"na.action")) &&
+        if (!is.null(na.act <- na.action(model.frame(object))) &&
             is.null(attr(newresp,"na.action")) &&
             NROW(newresp) == nrow(object@frame) + length(na.act)) {
             ## will only get here if na.action is 'na.omit' or 'na.exclude',
@@ -1468,7 +1468,7 @@ refit.merMod <- function(object,
         object@call$formula <- form
         object@call$weights <- quote(.lme4_weights)
         ## DRY ...
-        if (!is.null(na.act <- attr(object@frame,"na.action")) &&
+        if (!is.null(na.act <- na.action(model.frame(object))) &&
             is.null(attr(newweights, "na.action")) &&
             length(newweights) == nrow(object@frame) + length(na.act)) {
             newweights <- newweights[-na.act]
@@ -1679,7 +1679,7 @@ residuals.merMod <- function(object,
     if (is.null(nm <- rownames(fr))) nm <- seq_along(r)
     names(r) <- nm
     if (scaled) r <- r/sigma(object)
-    if (!is.null(na.action <- attr(fr, "na.action")))
+    if (!is.null(na.action <- na.action(fr)))
         naresid(na.action, r)
     else
         r
@@ -1756,7 +1756,7 @@ hatvalues.merMod <- function(model, fullHatMatrix = FALSE, ...) {
                ## diagonal of the hat matrix, diag(H) :
                colSums(CR^2) + colSums(CL^2)
            }
-    napredict(attr(model.frame(model),"na.action"), res)
+    napredict(na.action(model.frame(model)), res)
 }
 
 
