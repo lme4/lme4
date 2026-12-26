@@ -972,10 +972,10 @@ simulate.merMod <- function(object, nsim = 1, seed = NULL, use.u = FALSE,
                                           environment(formula(object))),
                                      error = function(e) NULL)
                     if (!is.matrix(rnew) || ncol(rnew) != 2 ||
-                        nrow(rnew) != nrow(newdata))
+                        nrow(rnew) != nrow(newdata) || anyNA(rnew))
                         stop("simulating from a binomial model with a ",
                              "two-column response and 'newdata' requires ",
-                             "the response columns in 'newdata' or a ",
+                             "complete response columns in 'newdata' or a ",
                              sQuote("weights"), " argument giving the ",
                              "binomial sizes")
                     weights <- rowSums(rnew)
