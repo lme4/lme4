@@ -979,8 +979,6 @@ simulate.merMod <- function(object, nsim = 1, seed = NULL, use.u = FALSE,
                              sQuote("weights"), " argument giving the ",
                              "binomial sizes")
                     weights <- rowSums(rnew)
-                    if (!is.null(nas <- attr(etapred, "na.action")))
-                        weights <- weights[-nas]
                 } else weights <- rowSums(r)
             }
         }
