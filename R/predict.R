@@ -481,6 +481,20 @@ predict.merMod <- function(object, newdata=NULL, newparams=NULL,
     if (!is.null(newparams))
         object <- setParams(object,newparams)
 
+    ## explicit na.action = na.pass with newdata = NULL: the model frame
+    ## has lost the rows dropped by the fit, so predict from the
+    ## original data (GH #505)
+    if (is.null(newdata) && !missing(na.action) &&
+        identical(na.action, na.pass) &&
+        length(fit.na <- stats::na.action(model.frame(object))) > 0) {
+        newdata <- tryCatch(getData(object), error = function(e) NULL)
+        if (!is.data.frame(newdata) ||
+            nrow(newdata) != nrow(object@frame) + length(fit.na))
+            stop("cannot recover the original data (including rows with ",
+                 "missing values) to predict with na.action = na.pass; ",
+                 "supply 'newdata'")
+    }
+
     if (is.null(newdata) && is.null(re.form) &&
         is.null(newparams) && !random.only) {
         ## raw predict() call, just return fitted values
@@ -499,7 +513,7 @@ predict.merMod <- function(object, newdata=NULL, newparams=NULL,
         fit.na.action <- NULL
         ## flow jumps to end for na.predict
     } else { ## newdata and/or re.form and/or newparams and/or random.only specified
-        fit.na.action <- attr(object@frame,"na.action")  ## original NA action
+        fit.na.action <- stats::na.action(model.frame(object))  ## original NA action
 
         nobs <- if (is.null(newdata)) nrow(object@frame) else nrow(newdata)
         pred <- rep(0,nobs)
@@ -580,7 +594,7 @@ predict.merMod <- function(object, newdata=NULL, newparams=NULL,
                        ## FIXME: this doesn't solve the problem if columns of model frame and data
                        ## diverge (e.g. transformed objects [log(x)], offsets [offset(x)] ... will
                        ## fail farther along
-                       tryCatch(getData(object),
+                       tryCatch(fitted_rows(object, getData(object)),
                                 error = function(e) object@frame)
                    } else newdata
             newRE <- mkNewReTrms(object, rfd, re.form, na.action=na.action,
@@ -608,7 +622,7 @@ predict.merMod <- function(object, newdata=NULL, newparams=NULL,
     ##   if NAs were detected in original model fit, OR in updated model frame construction
     ## but DON'T double-NA if raw prediction in the first place
     if (is.null(newdata)) {
-        fit.na.action <- attr(model.frame(object),"na.action")
+        fit.na.action <- stats::na.action(model.frame(object))
         if (!missing(na.action)) {
             ## hack to override action where explicitly specified
             if (!is.null(fit.na.action))
@@ -793,7 +807,7 @@ simulate.merMod <- function(object, nsim = 1, seed = NULL, use.u = FALSE,
 
       assign("weights",
              if (!is.null(weights)) weights
-             else if (is.null(newdata)) weights(object)
+             else if (is.null(newdata)) object@resp$weights
              else { nullWts <- TRUE; rep(1, nrow(newdata)) },
              environment(formula))
 
@@ -807,7 +821,8 @@ simulate.merMod <- function(object, nsim = 1, seed = NULL, use.u = FALSE,
       ## (these were not set by the user, so derive from the fitted object)
       if (is.null(weights)) {
         if (is.null(newdata)) {
-          weights <- weights(object)
+          ## not weights(object), which is padded with NAs under na.exclude
+          weights <- object@resp$weights
         } else {
           nullWts <- TRUE
           weights <- rep(1, nrow(newdata))
@@ -943,7 +958,7 @@ simulate.merMod <- function(object, nsim = 1, seed = NULL, use.u = FALSE,
                                ## residual contribution:
                                if (cond.sim)
                                    # always rnorm regardless of cluster.rand
-                                   matrix(rnorm(n * nsim), ncol = nsim)
+                                   matrix(rnorm(n * nsim), ncol = nsim) / sqrt(weights %||% 1)
                                else 0)
     } else if (isGLMM(object)) {
         ## GLMM
@@ -958,7 +973,23 @@ simulate.merMod <- function(object, nsim = 1, seed = NULL, use.u = FALSE,
 
             # unless the user passed in new weights, take them from the response matrix
             # e.g. cbind(incidence, size-incidence) ~ ...
-            if(nullWts) weights <- rowSums(r)
+            if(nullWts) {
+                if (is.null(formula) && !is.null(newdata)) {
+                    ## GH #336: take the sizes from the response columns
+                    ## in newdata, not from the original model frame
+                    rnew <- tryCatch(eval(formula(object)[[2]], newdata,
+                                          environment(formula(object))),
+                                     error = function(e) NULL)
+                    if (!is.matrix(rnew) || ncol(rnew) != 2 ||
+                        nrow(rnew) != nrow(newdata) || anyNA(rnew))
+                        stop("simulating from a binomial model with a ",
+                             "two-column response and 'newdata' requires ",
+                             "complete response columns in 'newdata' or a ",
+                             sQuote("weights"), " argument giving the ",
+                             "binomial sizes")
+                    weights <- rowSums(rnew)
+                } else weights <- rowSums(r)
+            }
         }
 
         ## fallback -- need weights to not be null. this is to ensure that the 
@@ -1007,7 +1038,7 @@ simulate.merMod <- function(object, nsim = 1, seed = NULL, use.u = FALSE,
     }
     row.names(val) <- nm
 
-    fit.na.action <- attr(model.frame(object), "na.action")
+    fit.na.action <- stats::na.action(model.frame(object))
     if (!missing(na.action) &&  !is.null(fit.na.action)) {
         ## retrieve name of na.action type ("omit", "exclude", "pass")
         class.na.action <- class(attr(na.action(NA), "na.action"))
@@ -1152,7 +1183,7 @@ inverse.gaussian_simfun <- function(object, nsim, ftd=fitted(object),
            " in order to simulate inverse-Gaussian distributions")
     }
     statmod::rinvgauss(nsim * length(ftd), mean = ftd,
-                       shape= wts/sigma(object))
+                       shape= wts/sigma(object)^2)
 }
 
 ## in the original MASS version, .Theta is assigned into the environment
@@ -1176,3 +1207,15 @@ simfunList <- list(gaussian = gaussian_simfun,
                    Gamma    = Gamma_simfun,
                    negative.binomial = negative.binomial_simfun,
                    inverse.gaussian = inverse.gaussian_simfun)
+
+## The rows of the original data that `subset` kept, including those
+## dropped for missing values, so they line up with the na.action
+## attribute of the model frame (#1065).
+fitted_rows <- function(object, data) {
+    if (is.null(object@call$subset)) return(data)
+    mf <- model.frame(object)
+    kept <- c(rownames(mf), names(stats::na.action(mf)))
+    rows <- rownames(data) %in% kept
+    if (sum(rows) != length(kept)) stop("cannot match the subset to the data")
+    data[rows, , drop = FALSE]
+}

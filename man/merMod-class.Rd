@@ -141,6 +141,12 @@ The following S3 methods with arguments given above exist (this list is currentl
   %% TODO:  document differences between update and update.merMod
   \item{\code{anova}:}{returns the sequential decomposition of the contributions of
     fixed-effects terms or, for multiple arguments, model comparison statistics.
+    For model comparisons, fit all models to the same observations.
+    \code{anova()} requires the same number of observations and identical
+    \code{data} and \code{subset} expressions in the fitted models' calls.
+    If the models use different predictors with missing values, prepare
+    one data frame of complete cases for all variables used in the
+    comparison and use it to fit each model.
     For objects of class \code{lmerMod} the default behavior is to refit the models
     with ML if fitted with \code{REML = TRUE}, this can be controlled via the
     \code{refit} argument. See also \code{\link{anova}}.}

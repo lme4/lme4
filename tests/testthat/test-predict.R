@@ -320,8 +320,9 @@ test_that("simulation works for inverse gaussian", {
     ## profiled rather than fixed at 1 for free-dispersion families), and
     ## again for disp_dof_correction=TRUE (now the default), which applies
     ## an n-qEff degrees-of-freedom correction on top -- see
-    ## misc/Gamma_GLMM/README_Gamma_GLMMs.md
-    expect_equal(mean(simulate(model_fit)[[1]]), 1.022158676022,
+    ## misc/Gamma_GLMM/README_Gamma_GLMMs.md -- and again for the corrected
+    ## inverse Gaussian shape parameter (GH #1059)
+    expect_equal(mean(simulate(model_fit)[[1]]), 1.005699577486,
                  tolerance=1e-5)
 })
 
@@ -440,12 +441,13 @@ if (requireNamespace("statmod")) {
     ## profiled rather than fixed at 1 for free-dispersion families), and
     ## again for disp_dof_correction=TRUE (now the default), which applies
     ## an n-qEff degrees-of-freedom correction on top -- see
-    ## misc/Gamma_GLMM/README_Gamma_GLMMs.md
+    ## misc/Gamma_GLMM/README_Gamma_GLMMs.md -- and again for the corrected
+    ## inverse Gaussian shape parameter (GH #1059)
     expect_equal(head(unlist(simulate(m))),
-                 c(sim_11 = 0.453344718811628, sim_12 = 0.64148773286959,
-                   sim_13 = 0.484750314445057,
-                   sim_14 = 0.164012565637704, sim_15 = 0.253683796505627,
-                   sim_16 = 0.983549319252098), tolerance=1e-7)
+                 c(sim_11 = 0.45375712846596, sim_12 = 0.643955847552921,
+                   sim_13 = 0.48547047543821,
+                   sim_14 = 0.162810407574563, sim_15 = 0.252664951304902,
+                   sim_16 = 0.990591805105446), tolerance=1e-7)
   })
 }
 
@@ -587,6 +589,31 @@ test_that("NA + re.form = NULL + simulate OK (GH #737)", {
     ss3 <- simulate(fm2, seed = 101, re.form = NA)[[1]]
     expect_equal(length(ss2), nrow(d))
     expect_equal(length(ss3), nrow(d))
+})
+
+test_that("simulate with na.exclude matches na.omit (weights not NA-padded)", {
+    d <- sleepstudy
+    d$Reaction[c(1, 5, 20)] <- NA
+    d$w <- rep(1:3, length.out = nrow(d))
+    fm_omit <- lmer(Reaction ~ Days + (1 | Subject), d, weights = w)
+    fm_excl <- update(fm_omit, na.action = na.exclude)
+    s_omit <- simulate(fm_omit, nsim = 2, seed = 101)
+    s_excl <- simulate(fm_excl, nsim = 2, seed = 101)
+    expect_equal(dim(s_excl), c(nrow(d), 2L))
+    expect_equal(unname(as.matrix(na.omit(s_excl))),
+                 unname(as.matrix(s_omit)))
+
+    set.seed(101)
+    dd <- data.frame(x = rnorm(100), f = factor(rep(1:10, 10)))
+    dd$y <- rgamma(100, shape = 2, rate = 2 / exp(1 + 0.3 * dd$x))
+    dd$y[c(3, 7)] <- NA
+    g_omit <- glmer(y ~ x + (1 | f), dd, family = Gamma(link = "log"),
+                    control = glmerControl(check.conv.singular = "ignore"))
+    g_excl <- update(g_omit, na.action = na.exclude)
+    gs_omit <- simulate(g_omit, seed = 101)
+    gs_excl <- simulate(g_excl, seed = 101)
+    expect_equal(nrow(gs_excl), nrow(dd))
+    expect_equal(unname(gs_excl[[1]][-c(3, 7)]), unname(gs_omit[[1]]))
 })
 
 ## GH 691 parts 1 and 2
@@ -947,4 +974,50 @@ test_that("point predictions match grouping labels in new data (GH #616)", {
     population <- predict(fit, subset_dat, re.form = NA)
     expect_equal(predict(fit, subset_dat, allow.new.levels = TRUE),
                  c(expected[i[1:2]], population[3]))
+})
+                     
+test_that("predict(na.action = na.pass) with newdata = NULL keeps all rows (GH #505)", {
+  d <- sleepstudy
+  d$Reaction[3] <- NA
+  d$Days[10] <- NA
+  m <- lmer(Reaction ~ Days + (Days | Subject), d)
+  p <- predict(m, na.action = na.pass)
+  expect_equal(length(p), nrow(d))
+  ## NA only where a predictor is missing
+  expect_identical(unname(which(is.na(p))), 10L)
+  expect_equal(unname(p[-c(3, 10)]), unname(predict(m)))
+  expect_equal(unname(p), unname(predict(m, newdata = d)))
+  ## default behaviour is unchanged
+  expect_equal(length(predict(m)), nrow(d) - 2)
+  ## fits with na.exclude, and GLMMs
+  m2 <- update(m, na.action = na.exclude)
+  expect_equal(length(predict(m2, na.action = na.pass)), nrow(d))
+  gd <- cbpp
+  gd$size[2] <- NA
+  g <- glmer(cbind(incidence, size - incidence) ~ period + (1 | herd), gd,
+             family = binomial)
+  expect_equal(length(predict(g, na.action = na.pass)), nrow(gd))
+  ## data that cannot be recovered
+  m4 <- lmer(Reaction ~ Days + (Days | Subject), data = d)
+  m4@call$data <- quote(nonexistent_data_object)
+  expect_error(predict(m4, na.action = na.pass), "cannot recover")
+})
+                      
+test_that("conditional predictions and simulations work after subset (#1065)", {
+    set.seed(1)
+    d <- data.frame(x = rnorm(200), g = factor(sample(1:10, 200, TRUE)))
+    d$y <- rpois(200, exp(0.5 + d$x))
+    m <- glmer(y ~ x + (1|g), data = d, family = poisson, subset = x > 0)
+    expect_equal(predict(m, re.form = ~(1|g)), predict(m))
+    expect_equal(nrow(simulate(m, re.form = NULL)), nobs(m))
+    expect_equal(nrow(simulate(m, use.u = TRUE)), nobs(m))
+    ml <- lmer(y ~ x + (1|g), data = d, subset = x > 0)
+    expect_equal(predict(ml, re.form = ~(1|g)), fitted(ml))
+    ## a missing value inside the subset is padded back with na.exclude
+    d$x2 <- d$x
+    d$x2[c(3, 50, 120)] <- NA
+    mn <- lmer(y ~ x2 + (1|g), data = d, subset = x > 0, na.action = na.exclude)
+    pn <- predict(mn, re.form = ~(1|g))
+    expect_equal(pn, fitted(mn))
+    expect_equal(sum(is.na(pn)), sum(is.na(d$x2[d$x > 0])))
 })

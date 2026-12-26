@@ -36,14 +36,14 @@ set.seed(101)
 ## GAMMA
 g0 <-  glmer(y~x+(1|block),data=gSim(),family=Gamma)
 expect_true(all(rel.diff(sumFun(g0)) < 1e-13))
-expect_equal(weights(g0, type = "working"), workingWeights(g0),
+expect_equal(unname(weights(g0, type = "working")), workingWeights(g0),
              tolerance = 1e-4)  ## FIXME:  why is such a high tolerance required?
 
 ## BERNOULLI
 g1 <-  glmer(y~x+(1|block),data=gSim(family=binomial(),nbinom=1),
              family=binomial)
 expect_true(all(rel.diff(sumFun(g1)) < 1e-13))
-expect_equal(weights(g1, type = "working"), workingWeights(g1),
+expect_equal(unname(weights(g1, type = "working")), workingWeights(g1),
              tolerance = 1e-5)  ## FIXME:  why is such a high tolerance required?
 
 
@@ -54,9 +54,9 @@ g2W <- glmer(y ~ x + (1|block), data = d.P, family=poisson, weights = rep(2,n))
 expect_true(all(rel.diff(sumFun(g2 )) < 1e-13))
 expect_true(all(rel.diff(sumFun(g2W)) < 1e-13))
 ## correct
-expect_equal(weights(g2, type = "working"), workingWeights(g2),
+expect_equal(unname(weights(g2, type = "working")), workingWeights(g2),
              tolerance = 1e-5)  ## FIXME:  why is such a high tolerance required?
-expect_equal(weights(g2W, type = "working"), workingWeights(g2W),
+expect_equal(unname(weights(g2W, type = "working")), workingWeights(g2W),
              tolerance = 1e-5)  ## FIXME:  why is such a high tolerance required?
 
 
@@ -64,7 +64,7 @@ expect_equal(weights(g2W, type = "working"), workingWeights(g2W),
 g3 <- glmer(y ~ x + (1|block), data= gSim(family=binomial(), nbinom=10),
             family=binomial)
 expect_true(all(rel.diff(sumFun(g3)) < 1e-13))
-expect_equal(weights(g3, type = "working"), workingWeights(g3),
+expect_equal(unname(weights(g3, type = "working")), workingWeights(g3),
              tolerance = 1e-4)  ## FIXME:  why is such a high tolerance required?
 
 

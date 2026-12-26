@@ -1062,6 +1062,20 @@ test_that("influence/hatvalues works", {
   expect_equal(nrow(dNAs),length(hatvalues(fitNAs)))
 })
 
+test_that("binomial GLMM hatvalues use the working weights", {
+  parts <- getME(gm1, c("X", "Z", "Lambda"))
+  design <- as.matrix(cbind(parts$Z %*% parts$Lambda, parts$X))
+  weighted_design <- design * sqrt(weights(gm1, type = "working"))
+  penalty <- diag(c(rep(1, ncol(parts$Z)), rep(0, ncol(parts$X))))
+  expected <- weighted_design %*%
+    solve(crossprod(weighted_design) + penalty, t(weighted_design))
+
+  expect_no_warning(hat <- hatvalues(gm1))
+  expect_equal(unname(hat), unname(diag(expected)), tolerance = 1e-8)
+  expect_no_warning(full_hat <- hatvalues(gm1, fullHatMatrix = TRUE))
+  expect_equal(unname(as.matrix(full_hat)), unname(expected), tolerance = 1e-8)
+})
+
 test_that("influence OK with tibbles", {
   if (requireNamespace("tibble")) {
     ## make small data set/example so influence() isn't too slow ...
@@ -1147,13 +1161,12 @@ test_that("rstudent matches for zero-var cases",
   glmer_zero <- glmer(y2~x+(1|f),family=poisson, data=zerodat, control = nosingcheck_glmer)
   lm_zero <- lm(y1~x, data=zerodat)
   glm_zero <- glm(y2~x,family=poisson, data=zerodat)
-  ## suppressWarnings() for "hatvalues may not be well defined" warning
-  expect_equal(suppressWarnings(rstudent(glmer_zero)),
+  expect_equal(rstudent(glmer_zero),
                rstudent(glm_zero),
                tolerance=0.01)
   expect_equal(suppressWarnings(rstudent(lmer_zero)),
                rstudent(lm_zero),tolerance=0.01)
-  expect_equal(suppressWarnings(rstandard(glmer_zero)), rstandard(glm_zero),
+  expect_equal(rstandard(glmer_zero), rstandard(glm_zero),
           tolerance = 0.01)
 
 })

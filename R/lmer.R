@@ -959,7 +959,7 @@ fitted.merMod <- function(object, ...) {
     }
     nm <- rownames(model.frame(object)) %||% seq_along(xx)
     names(xx) <- nm
-    if (!is.null(fit.na.action <- attr(model.frame(object),"na.action")))
+    if (!is.null(fit.na.action <- na.action(model.frame(object))))
         napredict(fit.na.action, xx)
     else
         xx
@@ -1427,7 +1427,7 @@ refit.merMod <- function(object,
                 newrespSub
             names(object@frame)[rcol] <- deparse(newrespSub)
         }
-        if (!is.null(na.act <- attr(object@frame,"na.action")) &&
+        if (!is.null(na.act <- na.action(model.frame(object))) &&
             is.null(attr(newresp,"na.action")) &&
             NROW(newresp) == nrow(object@frame) + length(na.act)) {
             ## will only get here if na.action is 'na.omit' or 'na.exclude',
@@ -1451,8 +1451,24 @@ refit.merMod <- function(object,
     }
 
     if (!is.null(newweights)) {
+        ## Keep the weights for the original data available to update(),
+        ## in a child of the formula environment so that no existing
+        ## environment is modified.  An environment created by an earlier
+        ## refit() is replaced rather than nested.
+        form <- formula(object)
+        env <- environment(form)
+        if (exists(".lme4_weights", envir = env, inherits = FALSE))
+            env <- parent.env(env)
+        environment(form) <- list2env(list(.lme4_weights = newweights),
+                                      parent = env)
+        attr(object@frame, "formula") <- form
+        ## model.frame() looks up weights in the environment of the formula,
+        ## so the call needs the formula itself, not an expression that
+        ## would be re-evaluated elsewhere
+        object@call$formula <- form
+        object@call$weights <- quote(.lme4_weights)
         ## DRY ...
-        if (!is.null(na.act <- attr(object@frame,"na.action")) &&
+        if (!is.null(na.act <- na.action(model.frame(object))) &&
             is.null(attr(newweights, "na.action")) &&
             length(newweights) == nrow(object@frame) + length(na.act)) {
             newweights <- newweights[-na.act]
@@ -1460,13 +1476,6 @@ refit.merMod <- function(object,
         object@frame[["(weights)"]] <- newweights
         oc <- attr(attr(object@frame, "terms"), "dataClasses")
         attr(attr(object@frame, "terms"), "dataClasses") <- c(oc, `(weights)` = "numeric")
-
-        object@call$weights <- substitute(newweights)
-
-        ## try to make sure new weights are findable later
-        assign(deparse(substitute(newweights)),
-               newweights,
-               environment(formula(object)))
     }
 
     rr <-
@@ -1670,7 +1679,7 @@ residuals.merMod <- function(object,
     if (is.null(nm <- rownames(fr))) nm <- seq_along(r)
     names(r) <- nm
     if (scaled) r <- r/sigma(object)
-    if (!is.null(na.action <- attr(fr, "na.action")))
+    if (!is.null(na.action <- na.action(fr)))
         naresid(na.action, r)
     else
         r
@@ -1719,13 +1728,13 @@ residuals.glmResp <- function(object, type = c("deviance", "pearson",
 }
 
 hatvalues.merMod <- function(model, fullHatMatrix = FALSE, ...) {
-    if(isGLMM(model)) warning("the hat matrix may not make sense for GLMMs")
     ## FIXME:  add restriction for NLMMs?
 
-    ## prior weights, W ^ {1/2} :
+    ## Use the weights from the predictor factorization.
+    weightType <- if (isGLMM(model)) "working" else "prior"
     ## weights() will restore NA values if na.action = na.exclude,
     ##  need to drop them for now and restore at the end
-    sqrtW <- Diagonal(x = na.omit(sqrt(weights(model, type = "prior"))))
+    sqrtW <- Diagonal(x = na.omit(sqrt(weights(model, type = weightType))))
     vList <- getME(model, c("L", "Lambdat", "Zt", "RX", "X", "RZX"))
     ## CL:= right factor of the random-effects component of the hat matrix  (64)
     CL <- with(vList,
@@ -1747,7 +1756,7 @@ hatvalues.merMod <- function(model, fullHatMatrix = FALSE, ...) {
                ## diagonal of the hat matrix, diag(H) :
                colSums(CR^2) + colSums(CL^2)
            }
-    napredict(attr(model.frame(model),"na.action"), res)
+    napredict(na.action(model.frame(model)), res)
 }
 
 
@@ -2457,6 +2466,7 @@ summary.summary.merMod <- function(object, varcov = TRUE, ...) {
 weights.merMod <- function(object, type = c("prior","working"), ...) {
     type <- match.arg(type)
     res <- if (type == "prior") object@resp$weights else object@pp$Xwts^2
+    names(res) <- rownames(model.frame(object)) %||% seq_along(res)
     res <- napredict(na.action(object), res)
 
     ## the working weights available through pp$Xwts should be
@@ -2472,13 +2482,17 @@ weights.merMod <- function(object, type = c("prior","working"), ...) {
     return(res)
 }
 
-## utility function: x is a ranef.mer object, nx is the name of an element
-asDf0 <- function(x,nx,id=FALSE) {
+## convert a single ranef.mer component to a long-format data frame
+## @param x a ranef.mer object
+## @param nx the name of an element
+## @param id add the name as an 'id' column?
+## @value returns a long-format data frame
+asDf0 <- function(x, nx, id=FALSE) {
     xt <- x[[nx]]
     ss <- stack(xt)
     ss$ind <- factor(as.character(ss$ind), levels = colnames(xt))
     ss$.nn <- rep.int(reorder(factor(rownames(xt)), xt[[1]],
-                              FUN = mean,sort = sort), ncol(xt))
+                              FUN = mean), ncol(xt))
     ## allow 'postVar' *or* 'condVar' names
     pv <- attr(xt,"postVar")
     if (is.null(pv)) {
