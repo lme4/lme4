@@ -30,6 +30,10 @@
   }
   \subsection{BUG FIXES}{
     \itemize{
+      \item \code{refit()} saves the supplied \code{newweights}, before
+      filtering rows, in a new child of the formula environment so that
+      \code{update()} can use the full vector without modifying existing
+      environments (GH #1009).
       \item \code{simulate()} for inverse Gaussian GLMMs now uses
       the correct conditional variance \eqn{\mu^3\sigma^2/w_i};
       previously it used \eqn{\mu^3\sigma/w_i}. This also affects
