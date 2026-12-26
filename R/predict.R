@@ -491,7 +491,7 @@ predict.merMod <- function(object, newdata=NULL, newparams=NULL,
     ## original data (GH #505)
     if (is.null(newdata) && !missing(na.action) &&
         identical(na.action, na.pass) &&
-        length(fit.na <- attr(object@frame, "na.action")) > 0) {
+        length(fit.na <- stats::na.action(model.frame(object))) > 0) {
         newdata <- tryCatch(getData(object), error = function(e) NULL)
         if (!is.data.frame(newdata) ||
             nrow(newdata) != nrow(object@frame) + length(fit.na))
