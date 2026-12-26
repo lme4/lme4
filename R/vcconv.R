@@ -98,7 +98,9 @@ chol2ST <- function(L) {
   sdiag <- function(x) { ## 'safe' diag()
       if (length(x)==1) matrix(x,1,1) else diag(x)
   }
-  ST <- L%*%sdiag(1/sdiag(L))
+  invdiag <- 1 / diag(L)
+  invdiag[diag(L) == 0 & colSums(abs(L)) == 0] <- 0
+  ST <- L %*% sdiag(invdiag)
   diag(ST) <- diag(L)
   ST
 }
