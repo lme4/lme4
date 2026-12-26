@@ -88,15 +88,19 @@ vec2mlist <- function(v,n=NULL,symm=TRUE) {
 
 ## Convert concatenated vector to list of ST matrices
 vec2STlist <- function(v, n = NULL){
-  ch <- vec2mlist(v, n, FALSE) # cholesky
+  lapply(vec2mlist(v, n, FALSE), chol2ST)
+}
+
+## convert a lower-triangular Cholesky block L = T S (T unit lower
+## triangular, S diagonal) to the packed ST format: T below the diagonal,
+## S on the diagonal
+chol2ST <- function(L) {
   sdiag <- function(x) { ## 'safe' diag()
       if (length(x)==1) matrix(x,1,1) else diag(x)
   }
-  lapply(ch, function(L) {
-    ST <- L%*%sdiag(1/sdiag(L))
-    diag(ST) <- diag(L)
-    ST
-  })
+  ST <- L%*%sdiag(1/sdiag(L))
+  diag(ST) <- diag(L)
+  ST
 }
 
 ## Standard deviation-correlation matrix to covariance matrix

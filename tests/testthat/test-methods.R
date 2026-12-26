@@ -1282,3 +1282,39 @@ if (testLevel > 1) withAutoprint({
 }) ## testLevel > 1
 
 
+
+test_that("getME(., 'ST') is consistent with 'Tlist' for structured terms (GH #1070)", {
+    ## L = T S, with T unit lower triangular and S diagonal; ST packs
+    ## T (below the diagonal) and S (on the diagonal) into one matrix
+    ST2L <- function(ST) {
+        Tm <- ST
+        diag(Tm) <- 1
+        Tm[upper.tri(Tm)] <- 0
+        Tm %*% diag(diag(ST), nrow(ST))
+    }
+    check_ST <- function(m) {
+        ST <- getME(m, "ST")
+        Tl <- getME(m, "Tlist")
+        expect_equal(names(ST), names(Tl))
+        for (i in seq_along(ST))
+            expect_equal(ST2L(ST[[i]]), Tl[[i]], ignore_attr = TRUE)
+    }
+    expect_no_warning(
+        m_us <- lmer(Reaction ~ Days + (Days | Subject), sleepstudy))
+    check_ST(m_us)
+    expect_no_warning(
+        m_diag <- lmer(Reaction ~ Days + diag(Days | Subject), sleepstudy))
+    check_ST(m_diag)
+    th <- unname(getME(m_diag, "theta"))
+    expect_equal(unname(diag(getME(m_diag, "ST")$Subject)), th)
+    expect_equal(getME(m_diag, "ST")$Subject[2, 1], 0)
+
+    ## homogeneous cs() and ar1() with three levels
+    dd <- transform(sleepstudy, Dayf = factor(Days %in% c(0, 1, 2, 3) * 1 +
+                                              Days %in% c(4, 5, 6) * 2))
+    for (cov in c("cs", "ar1")) {
+        form <- as.formula(sprintf("Reaction ~ Dayf + %s(0 + Dayf | Subject, hom = TRUE)", cov))
+        m <- suppressWarnings(lmer(form, dd))
+        expect_no_warning(check_ST(m))
+    }
+})

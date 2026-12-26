@@ -30,6 +30,12 @@
   }
   \subsection{BUG FIXES}{
     \itemize{
+      \item \code{getME(., "ST")} now gives correct results for
+      \code{diag()} terms and for homogeneous \code{cs()} and
+      \code{ar1()} terms (it recycled \code{theta}, with a warning, for
+      terms with fewer parameters than a full lower triangle); it is
+      computed from the same Cholesky factors as \code{"Tlist"}
+      (GH #1070).
       \item \code{predict()} with an explicit \code{re.form}, and
       \code{simulate()} with \code{re.form = NULL} or \code{use.u = TRUE},
       no longer fail for models fitted with \code{subset}: the random
