@@ -30,6 +30,11 @@
   }
   \subsection{BUG FIXES}{
     \itemize{
+      \item \code{predict.merMod()} with \code{newdata = NULL} and an
+      explicit \code{na.action = na.pass} now returns one prediction per
+      row of the original data, including rows omitted from the fit
+      because of missing values; it stops with an informative error if
+      the original data cannot be found (GH #505).
       \item \code{predict()} with an explicit \code{re.form}, and
       \code{simulate()} with \code{re.form = NULL} or \code{use.u = TRUE},
       no longer fail for models fitted with \code{subset}: the random
