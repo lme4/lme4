@@ -76,6 +76,38 @@ test_that("refit leaves the formula environment alone when changing weights", {
   expect_no_error(refit(fit, newweights = rep(2, nrow(sleepstudy))))
 })
 
+test_that("refit stores weights in a single child of the formula environment", {
+  env <- new.env()
+  fit <- evalq(lmer(Reaction ~ Days + (1 | Subject), sleepstudy), env)
+  vars <- ls(env, all.names = TRUE)
+  w <- seq(1, 2, length.out = nrow(sleepstudy))
+
+  r1 <- refit(fit, newweights = w)
+  r2 <- refit(r1, newweights = 2 * w)
+  expect_identical(parent.env(environment(formula(r1))), env)
+  expect_identical(parent.env(environment(formula(r2))), env)
+  expect_identical(environment(formula(fit)), env)
+  expect_identical(ls(env, all.names = TRUE), vars)
+  expect_identical(getCall(r2)$weights, quote(.lme4_weights))
+  expect_equal(unname(weights(update(r1))), w)
+  expect_equal(unname(weights(update(r2, . ~ . - Days))), 2 * w)
+})
+
+test_that("update() finds refit weights for stored formulas and local data", {
+  w <- seq(1, 2, length.out = nrow(sleepstudy))
+  form <- Reaction ~ Days + (1 | Subject)
+  r1 <- refit(lmer(form, sleepstudy), newweights = w)
+  expect_equal(unname(weights(update(r1))), w)
+
+  ## data not visible from the formula environment
+  f <- function() {
+    d <- sleepstudy
+    r <- refit(lmer(form, d), newweights = w)
+    update(r)
+  }
+  expect_equal(unname(weights(f())), w)
+})
+
 test_that("refit preserves computed weights when updating a binomial model", {
   d <- cbpp
   d$incidence[5] <- NA
