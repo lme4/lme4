@@ -1451,6 +1451,22 @@ refit.merMod <- function(object,
     }
 
     if (!is.null(newweights)) {
+        ## Keep the weights for the original data available to update(),
+        ## in a child of the formula environment so that no existing
+        ## environment is modified.  An environment created by an earlier
+        ## refit() is replaced rather than nested.
+        form <- formula(object)
+        env <- environment(form)
+        if (exists(".lme4_weights", envir = env, inherits = FALSE))
+            env <- parent.env(env)
+        environment(form) <- list2env(list(.lme4_weights = newweights),
+                                      parent = env)
+        attr(object@frame, "formula") <- form
+        ## model.frame() looks up weights in the environment of the formula,
+        ## so the call needs the formula itself, not an expression that
+        ## would be re-evaluated elsewhere
+        object@call$formula <- form
+        object@call$weights <- quote(.lme4_weights)
         ## DRY ...
         if (!is.null(na.act <- attr(object@frame,"na.action")) &&
             is.null(attr(newweights, "na.action")) &&
@@ -1460,13 +1476,6 @@ refit.merMod <- function(object,
         object@frame[["(weights)"]] <- newweights
         oc <- attr(attr(object@frame, "terms"), "dataClasses")
         attr(attr(object@frame, "terms"), "dataClasses") <- c(oc, `(weights)` = "numeric")
-
-        object@call$weights <- substitute(newweights)
-
-        ## try to make sure new weights are findable later
-        assign(deparse(substitute(newweights)),
-               newweights,
-               environment(formula(object)))
     }
 
     rr <-

@@ -35,6 +35,10 @@
       no longer fail for models fitted with \code{subset}: the random
       effects are evaluated on the rows the model was fitted to, not on
       the whole data (GH #1065).
+      \item \code{refit()} saves the supplied \code{newweights}, before
+      filtering rows, in a new child of the formula environment so that
+      \code{update()} can use the full vector without modifying existing
+      environments (GH #1009).
       \item \code{simulate()} for inverse Gaussian GLMMs now uses
       the correct conditional variance \eqn{\mu^3\sigma^2/w_i};
       previously it used \eqn{\mu^3\sigma/w_i}. This also affects
@@ -56,6 +60,11 @@
       bounds on the covariance parameters (e.g. \eqn{|\rho| \le 1}) are
       now passed to the optimizer, which previously could step outside
       the parameter space.
+      \item compound-symmetry (\code{cs}) covariance structures now give
+      finite Cholesky factors at both correlation limits
+      (\eqn{\rho = 1} and \eqn{\rho = -1/(n-1)}); previously these gave
+      \code{NaN} deviances, breaking \code{refitML()} and
+      \code{profile()} (GH #1035, @M-Colley).
       \item \code{glmer.nb()} accepts partial initialization settings in
       \code{initCtrl} and custom values of \code{interval} and \code{tol}
       (GH #705).
