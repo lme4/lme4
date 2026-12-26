@@ -187,6 +187,26 @@ test_that("simulate via formula path accepts weights and offset without error", 
   expect_equal(length(s_off), nrow(d1))
 })
 
+## LMM residuals have variance sigma^2/w (GH#1057)
+test_that("simulate scales LMM residuals by prior weights", {
+  d <- transform(sleepstudy, w = rep(c(1, 100), length.out = nrow(sleepstudy)))
+  fm <- lmer(Reaction ~ Days + (1 | Subject), data = d, weights = w)
+  s <- as.matrix(simulate(fm, nsim = 500, use.u = TRUE, seed = 101))
+  ## standardized residuals: variance 1 in both weight groups
+  z <- (s - fitted(fm)) * sqrt(d$w) / sigma(fm)
+  expect_equal(var(c(z[d$w == 1, ])), 1, tolerance = 0.05)
+  expect_equal(var(c(z[d$w == 100, ])), 1, tolerance = 0.05)
+})
+
+test_that("Gaussian simulate via formula path works without weights", {
+  d1 <- data.frame(x = rnorm(60), f = factor(rep(1:6, each = 10)))
+  s <- simulate(~ x + (1|f), family = gaussian, newdata = d1,
+                newparams = list(theta = 1, beta = c(1, 1), sigma = 1),
+                seed = 1)[[1]]
+  expect_equal(length(s), nrow(d1))
+  expect_true(all(is.finite(s)))
+})
+
 ## GH#948: simulate with re.form=NULL should work when a predictor is a 1-col
 ## matrix (e.g. from scale()) used inside poly() -- poly() with pre-specified
 ## coefs rejects matrix input, so mkNewReTrms must drop such columns first

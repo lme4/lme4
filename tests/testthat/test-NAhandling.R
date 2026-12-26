@@ -50,8 +50,7 @@ test_that("naming", {
     expect_equal(fixef(refit(fm2, s2v)), fixef(refit(fm2, s2)))
     ## same for weights
     w <- rep(2, nobs(fm2))
-    expect_equal(weights(refit(fm2, newweights = w)), w,
-                 ignore_attr = TRUE)
+    expect_equal(unname(weights(refit(fm2, newweights = w))), w)
     ## subset, with NAs inside the subset
     fms <- update(fm2, subset = Days > 1)
     expect_equal(fixef(refit(fms, simulate(fms, seed = 1)[[1]])),
