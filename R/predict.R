@@ -1188,7 +1188,8 @@ simfunList <- list(gaussian = gaussian_simfun,
 ## attribute of the model frame (#1065).
 fitted_rows <- function(object, data) {
     if (is.null(object@call$subset)) return(data)
-    kept <- c(rownames(object@frame), names(attr(object@frame, "na.action")))
+    mf <- model.frame(object)
+    kept <- c(rownames(mf), names(stats::na.action(mf)))
     rows <- rownames(data) %in% kept
     if (sum(rows) != length(kept)) stop("cannot match the subset to the data")
     data[rows, , drop = FALSE]
