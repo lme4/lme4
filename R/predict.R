@@ -518,7 +518,7 @@ predict.merMod <- function(object, newdata=NULL, newparams=NULL,
         fit.na.action <- NULL
         ## flow jumps to end for na.predict
     } else { ## newdata and/or re.form and/or newparams and/or random.only specified
-        fit.na.action <- attr(object@frame,"na.action")  ## original NA action
+        fit.na.action <- stats::na.action(model.frame(object))  ## original NA action
 
         nobs <- if (is.null(newdata)) nrow(object@frame) else nrow(newdata)
         pred <- rep(0,nobs)
@@ -627,7 +627,7 @@ predict.merMod <- function(object, newdata=NULL, newparams=NULL,
     ##   if NAs were detected in original model fit, OR in updated model frame construction
     ## but DON'T double-NA if raw prediction in the first place
     if (is.null(newdata)) {
-        fit.na.action <- attr(model.frame(object),"na.action")
+        fit.na.action <- stats::na.action(model.frame(object))
         if (!missing(na.action)) {
             ## hack to override action where explicitly specified
             if (!is.null(fit.na.action))
@@ -1027,7 +1027,7 @@ simulate.merMod <- function(object, nsim = 1, seed = NULL, use.u = FALSE,
     }
     row.names(val) <- nm
 
-    fit.na.action <- attr(model.frame(object), "na.action")
+    fit.na.action <- stats::na.action(model.frame(object))
     if (!missing(na.action) &&  !is.null(fit.na.action)) {
         ## retrieve name of na.action type ("omit", "exclude", "pass")
         class.na.action <- class(attr(na.action(NA), "na.action"))
