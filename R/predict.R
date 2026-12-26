@@ -486,6 +486,20 @@ predict.merMod <- function(object, newdata=NULL, newparams=NULL,
     if (!is.null(newparams))
         object <- setParams(object,newparams)
 
+    ## explicit na.action = na.pass with newdata = NULL: the model frame
+    ## has lost the rows dropped by the fit, so predict from the
+    ## original data (GH #505)
+    if (is.null(newdata) && !missing(na.action) &&
+        identical(na.action, na.pass) &&
+        length(fit.na <- stats::na.action(model.frame(object))) > 0) {
+        newdata <- tryCatch(getData(object), error = function(e) NULL)
+        if (!is.data.frame(newdata) ||
+            nrow(newdata) != nrow(object@frame) + length(fit.na))
+            stop("cannot recover the original data (including rows with ",
+                 "missing values) to predict with na.action = na.pass; ",
+                 "supply 'newdata'")
+    }
+
     if (is.null(newdata) && is.null(re.form) &&
         is.null(newparams) && !random.only) {
         ## raw predict() call, just return fitted values
@@ -964,7 +978,23 @@ simulate.merMod <- function(object, nsim = 1, seed = NULL, use.u = FALSE,
 
             # unless the user passed in new weights, take them from the response matrix
             # e.g. cbind(incidence, size-incidence) ~ ...
-            if(nullWts) weights <- rowSums(r)
+            if(nullWts) {
+                if (is.null(formula) && !is.null(newdata)) {
+                    ## GH #336: take the sizes from the response columns
+                    ## in newdata, not from the original model frame
+                    rnew <- tryCatch(eval(formula(object)[[2]], newdata,
+                                          environment(formula(object))),
+                                     error = function(e) NULL)
+                    if (!is.matrix(rnew) || ncol(rnew) != 2 ||
+                        nrow(rnew) != nrow(newdata) || anyNA(rnew))
+                        stop("simulating from a binomial model with a ",
+                             "two-column response and 'newdata' requires ",
+                             "complete response columns in 'newdata' or a ",
+                             sQuote("weights"), " argument giving the ",
+                             "binomial sizes")
+                    weights <- rowSums(rnew)
+                } else weights <- rowSums(r)
+            }
         }
 
         ## fallback -- need weights to not be null. this is to ensure that the 

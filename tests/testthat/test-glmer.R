@@ -520,3 +520,57 @@ test_that("0/1 responses with fractional weights match fractional responses (GH 
     }
   }
 })
+
+test_that("simulate() with newdata for cbind binomial responses (GH #336)", {
+  gm <- glmer(cbind(incidence, size - incidence) ~ period + (1 | herd),
+              cbpp, family = binomial)
+  nd <- cbpp[1:10, ]
+  expect_no_warning(s <- simulate(gm, nsim = 3, newdata = nd,
+                                  allow.new.levels = TRUE, seed = 1))
+  expect_equal(dim(s), c(10, 3))
+  expect_true(all(vapply(s, function(x) all(rowSums(x) == nd$size), NA)))
+  ## the 'weights' argument gives the sizes when the response is absent
+  nd2 <- nd[c("period", "herd")]
+  expect_error(simulate(gm, newdata = nd2), "weights")
+  expect_no_warning(s2 <- simulate(gm, nsim = 2, newdata = nd2,
+                                   weights = nd$size, seed = 1))
+  expect_true(all(vapply(s2, function(x) all(rowSums(x) == nd$size), NA)))
+})
+
+gm_cbpp <- glmer(cbind(incidence, size - incidence) ~ period + (1 | herd),
+                 cbpp, family = binomial)
+sim_nd <- function(m, nd, ...)
+  simulate(m, nsim = 2, newdata = nd, allow.new.levels = TRUE, seed = 1, ...)
+nas_list <- list(omit = na.omit, exclude = na.exclude, pass = na.pass)
+
+test_that("simulate() newdata cbind binomial: NA in response column (GH #336)", {
+  gm <- gm_cbpp; nd <- cbpp[1:10, ]; sim <- sim_nd; nas <- nas_list
+
+  ## NA in the response column of newdata (e.g. response not yet observed):
+  ## the sizes are unknown, so the user must supply 'weights'
+  nd_r <- nd
+  nd_r$incidence[4] <- NA
+  for (nm in names(nas)) {
+    expect_error(sim(gm, nd_r, na.action = nas[[nm]]), "weights",
+                 info = paste("NA response, no weights,", nm))
+    s <- sim(gm, nd_r, weights = nd$size, na.action = nas[[nm]])
+    expect_equal(nrow(s), 10, info = paste("NA response, weights,", nm))
+  }
+})
+
+test_that("simulate() newdata cbind binomial: model fitted with NAs (GH #336)", {
+  gm <- gm_cbpp; nd <- cbpp[1:10, ]; sim <- sim_nd; nas <- nas_list
+  dna <- cbpp
+  dna$period[c(2, 5)] <- NA
+  for (nm in c("omit", "exclude")) {
+    gmna <- update(gm, data = dna, na.action = nas[[nm]])
+    ## (na.exclude for newdata fails for lmer fits too; not tested here)
+    for (na2 in c("omit", "pass")) {
+      s <- sim(gmna, nd, na.action = nas[[na2]])
+      expect_equal(dim(s), c(10, 2),
+                   info = paste("fit", nm, "newdata", na2))
+      expect_true(all(vapply(s, function(x) all(rowSums(x) == nd$size), NA)),
+                  info = paste("fit", nm, "newdata", na2))
+    }
+  }
+})

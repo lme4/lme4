@@ -36,6 +36,11 @@
       terms with fewer parameters than a full lower triangle); it is
       computed from the same Cholesky factors as \code{"Tlist"}
       (GH #1070).
+      \item \code{predict.merMod()} with \code{newdata = NULL} and an
+      explicit \code{na.action = na.pass} now returns one prediction per
+      row of the original data, including rows omitted from the fit
+      because of missing values; it stops with an informative error if
+      the original data cannot be found (GH #505).
       \item \code{predict()} with an explicit \code{re.form}, and
       \code{simulate()} with \code{re.form = NULL} or \code{use.u = TRUE},
       no longer fail for models fitted with \code{subset}: the random
@@ -60,6 +65,13 @@
       \item \code{weights()} for \code{merMod} fits now returns a vector
       named with the model-frame row names, like \code{fitted()}
       (GH #207).
+      \item \code{simulate()} for a binomial \code{glmer} fit with a
+      two-column response and \code{newdata} now takes the binomial
+      sizes from the response columns in \code{newdata}. Previously the
+      sizes of the original data were recycled, which gave warnings and
+      wrong results. If \code{newdata} lacks the response columns,
+      \code{simulate()} stops and asks for the \code{weights} argument
+      (GH #336).
       \item \code{profile()} of the fixed effects of an \code{lmer} fit
       with a structured covariance (\code{cs}, \code{ar1}, \code{toep})
       no longer fails with "objective in x0 returns NA": the upper
