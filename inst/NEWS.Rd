@@ -55,6 +55,11 @@
       bounds on the covariance parameters (e.g. \eqn{|\rho| \le 1}) are
       now passed to the optimizer, which previously could step outside
       the parameter space.
+      \item compound-symmetry (\code{cs}) covariance structures now give
+      finite Cholesky factors at both correlation limits
+      (\eqn{\rho = 1} and \eqn{\rho = -1/(n-1)}); previously these gave
+      \code{NaN} deviances, breaking \code{refitML()} and
+      \code{profile()} (GH #1035, @M-Colley).
       \item \code{glmer.nb()} accepts partial initialization settings in
       \code{initCtrl} and custom values of \code{interval} and \code{tol}
       (GH #705).
