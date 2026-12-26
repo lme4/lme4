@@ -54,6 +54,13 @@
       \item \code{weights()} for \code{merMod} fits now returns a vector
       named with the model-frame row names, like \code{fitted()}
       (GH #207).
+      \item \code{simulate()} for a binomial \code{glmer} fit with a
+      two-column response and \code{newdata} now takes the binomial
+      sizes from the response columns in \code{newdata}. Previously the
+      sizes of the original data were recycled, which gave warnings and
+      wrong results. If \code{newdata} lacks the response columns,
+      \code{simulate()} stops and asks for the \code{weights} argument
+      (GH #336).
       \item \code{profile()} of the fixed effects of an \code{lmer} fit
       with a structured covariance (\code{cs}, \code{ar1}, \code{toep})
       no longer fails with "objective in x0 returns NA": the upper

@@ -964,7 +964,23 @@ simulate.merMod <- function(object, nsim = 1, seed = NULL, use.u = FALSE,
 
             # unless the user passed in new weights, take them from the response matrix
             # e.g. cbind(incidence, size-incidence) ~ ...
-            if(nullWts) weights <- rowSums(r)
+            if(nullWts) {
+                if (is.null(formula) && !is.null(newdata)) {
+                    ## GH #336: take the sizes from the response columns
+                    ## in newdata, not from the original model frame
+                    rnew <- tryCatch(eval(formula(object)[[2]], newdata,
+                                          environment(formula(object))),
+                                     error = function(e) NULL)
+                    if (!is.matrix(rnew) || ncol(rnew) != 2 ||
+                        nrow(rnew) != nrow(newdata) || anyNA(rnew))
+                        stop("simulating from a binomial model with a ",
+                             "two-column response and 'newdata' requires ",
+                             "complete response columns in 'newdata' or a ",
+                             sQuote("weights"), " argument giving the ",
+                             "binomial sizes")
+                    weights <- rowSums(rnew)
+                } else weights <- rowSums(r)
+            }
         }
 
         ## fallback -- need weights to not be null. this is to ensure that the 
