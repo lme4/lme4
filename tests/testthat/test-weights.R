@@ -56,9 +56,9 @@ test_that("refit preserves weights for update after omitting rows (GH #1009)", {
   fit <- lmer(Reaction ~ Days + (1 | Subject), d, na.action = na.omit)
 
   expect_no_warning(refitted <- refit(fit, newweights = w))
-  expect_equal(weights(refitted), w[-5])
+  expect_equal(unname(weights(refitted)), w[-5])
   updated <- update(refitted)
-  expect_equal(weights(updated), w[-5])
+  expect_equal(unname(weights(updated)), w[-5])
   expect_equal(fixef(updated), fixef(refitted), tolerance = 1e-6)
 })
 
@@ -69,7 +69,7 @@ test_that("refit leaves the formula environment alone when changing weights", {
   w <- rep(2, nrow(sleepstudy))
 
   refitted <- refit(fit, newweights = w)
-  expect_equal(weights(refitted), w)
+  expect_equal(unname(weights(refitted)), w)
   expect_identical(fit_env$w, 7)
 
   lockEnvironment(fit_env, bindings = TRUE)
