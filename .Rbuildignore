@@ -1,6 +1,5 @@
 misc
 testsx
-do-roxy*
 ^.*\.Rproj$
 \.yml$
 Makefile
@@ -36,6 +35,7 @@ src/mcmcsamp\.cpp$
 ^\.github$
 (^|/)\.claude$
 ^CLAUDE\.md$
+^AGENTS\.md$
 revdep/
 Rplots.pdf
 R/scaleX.R

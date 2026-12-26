@@ -34,10 +34,28 @@
       \item modified the check of non-monotonicity to count nearly
       flat profiles (within floating-point error) as non-monotonic and
       revert to linear interpolation
+      \item \code{hatvalues} no longer warns on GLMM fits, now that the
+      hat matrix for GLMMs (correctly) uses working weights; hat values
+      have changed from previous values
     }
   }
   \subsection{BUG FIXES}{
     \itemize{
+      \item \code{simulate()} for inverse Gaussian GLMMs now uses
+      the correct conditional variance \eqn{\mu^3\sigma^2/w_i};
+      previously it used \eqn{\mu^3\sigma/w_i}. This also affects
+      \code{bootMer()} and \code{confint(method = "boot")}
+      (GH #1059, @ReneMalenfant).
+      \item \code{simulate()} for \code{lmer} fits with prior weights
+      now gives residuals variance \eqn{\sigma^2/w_i}; previously it
+      ignored the weights. This also affects \code{bootMer()} and
+      \code{confint(method = "boot")} (GH #1057, @ReneMalenfant).
+      \item \code{simulate()} for GLMMs fitted with
+      \code{na.action = na.exclude} no longer fails with
+      \dQuote{missing value where TRUE/FALSE needed}.
+      \item \code{weights()} for \code{merMod} fits now returns a vector
+      named with the model-frame row names, like \code{fitted()}
+      (GH #207).
       \item \code{profile()} of the fixed effects of an \code{lmer} fit
       with a structured covariance (\code{cs}, \code{ar1}, \code{toep})
       no longer fails with "objective in x0 returns NA": the upper
@@ -121,6 +139,11 @@
       \item A fit whose optimizer returned a non-zero convergence code
       no longer creates a variable \code{curWarnings} in the global
       environment.
+      \item \code{hatvalues} for GLMMs now (correctly) uses working
+      weights, matching results from \code{glmmTMB} and \code{spaMM}
+      \item Q-Q plots (\code{qqmath}) now work correctly for models
+      with multiple random effects terms with the same grouping variable
+      (GH #715, Gerrit Eichner via r-sig-mixed-models)
     }
   }
 }

@@ -903,7 +903,9 @@ test_that("toep() terms can be fitted", {
   ## replicate observations (with noise) so the residual variance is identifiable
   ss <- rbind(ss, transform(ss, Reaction = Reaction + rnorm(nrow(ss), sd = 10)))
   ss$f <- factor(ss$Days)
-  ctl <- lmerControl()
+  ## the toep() fit's max|grad| is close to the default tolerance (2e-3)
+  ## and exceeds it on some platforms
+  ctl <- lmerControl(check.conv.grad = .makeCC("warning", tol = 5e-3))
   m1 <- lmer(Reaction ~ 1 + toep(0 + f | Subject), ss, REML = FALSE, control = ctl)
   expect_s4_class(getReCovs(m1)[[1]], "Covariance.toep")
   expect_equal(getParLength(m1), 4L + 3L)
