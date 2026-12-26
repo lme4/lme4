@@ -980,3 +980,22 @@ test_that("predict(na.action = na.pass) with newdata = NULL keeps all rows (GH #
   m4@call$data <- quote(nonexistent_data_object)
   expect_error(predict(m4, na.action = na.pass), "cannot recover")
 })
+                      
+test_that("conditional predictions and simulations work after subset (#1065)", {
+    set.seed(1)
+    d <- data.frame(x = rnorm(200), g = factor(sample(1:10, 200, TRUE)))
+    d$y <- rpois(200, exp(0.5 + d$x))
+    m <- glmer(y ~ x + (1|g), data = d, family = poisson, subset = x > 0)
+    expect_equal(predict(m, re.form = ~(1|g)), predict(m))
+    expect_equal(nrow(simulate(m, re.form = NULL)), nobs(m))
+    expect_equal(nrow(simulate(m, use.u = TRUE)), nobs(m))
+    ml <- lmer(y ~ x + (1|g), data = d, subset = x > 0)
+    expect_equal(predict(ml, re.form = ~(1|g)), fitted(ml))
+    ## a missing value inside the subset is padded back with na.exclude
+    d$x2 <- d$x
+    d$x2[c(3, 50, 120)] <- NA
+    mn <- lmer(y ~ x2 + (1|g), data = d, subset = x > 0, na.action = na.exclude)
+    pn <- predict(mn, re.form = ~(1|g))
+    expect_equal(pn, fitted(mn))
+    expect_equal(sum(is.na(pn)), sum(is.na(d$x2[d$x > 0])))
+})

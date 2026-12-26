@@ -35,6 +35,11 @@
       row of the original data, including rows omitted from the fit
       because of missing values; it stops with an informative error if
       the original data cannot be found (GH #505).
+      \item \code{predict()} with an explicit \code{re.form}, and
+      \code{simulate()} with \code{re.form = NULL} or \code{use.u = TRUE},
+      no longer fail for models fitted with \code{subset}: the random
+      effects are evaluated on the rows the model was fitted to, not on
+      the whole data (GH #1065).
       \item \code{refit()} saves the supplied \code{newweights}, before
       filtering rows, in a new child of the formula environment so that
       \code{update()} can use the full vector without modifying existing
