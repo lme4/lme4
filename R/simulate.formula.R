@@ -1,18 +1,19 @@
 ## NOTE: Unlike the rest of the package, the functions in this file
 ## are licensed under the MIT License to encourage incorporation.
-## 
-## Copyright (c) 2020 Pavel N. Krivitsky and Benjamin Bolker
-## 
+##
+## Copyright (c) 2020-2026 Pavel N. Krivitsky, Benjamin Bolker, and
+##   Samuel M. Jenness.
+##
 ## Permission is hereby granted, free of charge, to any person obtaining a copy
 ## of this software and associated documentation files (the "Software"), to deal
 ## in the Software without restriction, including without limitation the rights
 ## to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
 ## copies of the Software, and to permit persons to whom the Software is
 ## furnished to do so, subject to the following conditions:
-## 
+##
 ## The above copyright notice and this permission notice shall be included in all
 ## copies or substantial portions of the Software.
-## 
+##
 ## THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 ## IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
 ## FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
@@ -36,6 +37,8 @@
 ##   purposes of dispatching.
 ## @param newdata,data if passed, the `object`'s LHS is evaluated in
 ##   this environment; at most one of the two may be passed.
+##
+## @details
 ##
 ## The dispatching works as follows:
 ##
@@ -64,7 +67,11 @@
 ## `simulate.formula_lhs_\var{CLASS}()`. This function can expect a
 ## [`formula`] object, with additional attribute `.Basis` giving the
 ## evaluated LHS (so that it does not need to be evaluated again).
-## See https://github.com/lme4/lme4/issues/566 for further discussion
+## See \url{https://github.com/lme4/lme4/issues/566} and
+## \url{https://github.com/statnet/statnet.common/issues/46} for
+## further discussion.
+##
+## @seealso \Sexpr[stage=render,results=rd]{statnet.common:::.format_formula_lhs_methods("simulate")}
 simulate.formula <- function(object, nsim=1, seed=NULL, ..., basis, newdata, data) {
   ## utility fun for generating new class
   cfun <- function(cc) {
@@ -74,7 +81,7 @@ simulate.formula <- function(object, nsim=1, seed=NULL, ..., basis, newdata, dat
   ## grab the arguments and the call and replace the function to be called with stats::simulate
   cl <- match.call()
   cl[[1L]] <- quote(stats::simulate)
-  
+
   if (length(object)==3 || !missing(basis)) {  ## two-sided formula or basis given
     if (missing(basis)) { # If basis is not passed, evaluate LHS.
       if (!missing(data) && !missing(newdata)) stop("At most one of ", sQuote("data"), " or ", sQuote("newdata"), " can be specified.")
@@ -104,8 +111,9 @@ simulate.formula <- function(object, nsim=1, seed=NULL, ..., basis, newdata, dat
     class(object) <- cfun("")
   }
 
-  ## Replace the dispatched-on argument (object) with the updated formula.
-  cl[["object"]] <- object
+  ## Replace the dispatched-on argument (object) with the updated formula (a call grabbing it from simulate.formula()'s frame).
+  cl[["object"]] <- call("$", environment(), quote(object))
+
   ## If data argument was not actually passed, remove it from the call.
   if(missing(data)) cl <- cl[names(cl)!="data"]
   ## If newdata argument was not actually passed, remove it from the call.
@@ -113,7 +121,7 @@ simulate.formula <- function(object, nsim=1, seed=NULL, ..., basis, newdata, dat
   ## Always remove basis from the call (since it's an attribute of object now).
   cl <- cl[names(cl)!="basis"]
 
-  # Evaluate the modified call as if in the environment from which simulate.formula() was called. (A poor man's NextMethod().)
+  ## Evaluate the modified call as if in the environment from which simulate.formula() was called. (A poor man's NextMethod().)
   eval(cl, parent.frame())
 }
 
@@ -133,4 +141,43 @@ simulate.formula_lhs_ <- function(object, nsim=1, seed=NULL, ...) {
 ## @describeIn simulate.formula A function to catch the situation when there is no method implemented for the class to which the LHS evaluates.
 simulate.formula_lhs <- function(object, nsim=1, seed=NULL, ...){
   stop("No applicable method for LHS of type ", paste0(sQuote(class(attr(object, ".Basis"))), collapse=", "), ".")
+}
+
+# Obtain a list of names of packages implementing S3 methods for the
+# given generic, named by the class being implemented.
+.list_formula_lhs_methods <- function(generic) {
+  prefix <- paste0(generic, ".formula_lhs_")
+  m <- utils::methods(generic) |> attr("info")
+  m$name <- rownames(m)
+  m <- m[startsWith(m$name, prefix), , drop = FALSE]
+  m$class <- substr(m$name, nchar(prefix) + 1L, 1e4)
+  lapply(m$name, utils::getAnywhere) |>
+    lapply(`[[`, "where") |>
+    lapply(gsub, pattern = ".*[ :]", replacement = "") |>
+    lapply(unique) |>
+    setNames(m$class) |>
+    unlist()
+}
+
+.format_formula_lhs_methods <- function(generic) {
+  m <- .list_formula_lhs_methods(generic)
+
+  if(length(m) == 0) return("No currently loaded packages export methods for formula LHS.")
+
+  links <- tapply(m, list(m), function(pkg) {
+    cls <- names(pkg)
+    pkg <- pkg[[1]]
+
+    fullname <- paste0(generic, ".formula_lhs_", cls)
+    cls <- ifelse(cls == "",
+                  "no LHS (one-sided formula)",
+                  sprintf("\\code{%s}", cls))
+
+    sprintf("\\item{\\code{\\link[%s:%s]{%s}()}: %s}", pkg, fullname, fullname, cls)
+  })
+
+  pkglist <- mapply(function(pkg, links) sprintf("\\item{\\pkg{%s}}{\\itemize{%s}}", pkg, paste(links, collapse = "")),
+                    names(links), links)
+
+  sprintf("See the following help topics for more details about individual methods. Note that not all may provide help pages. \\describe{%s}", paste(pkglist, collapse = "\n"))
 }
