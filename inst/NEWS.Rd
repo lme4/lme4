@@ -86,6 +86,10 @@
       \item \code{glmer.nb()} accepts partial initialization settings in
       \code{initCtrl} and custom values of \code{interval} and \code{tol}
       (GH #705).
+      \item \code{predict()} matches random-effect levels by name rather
+      than by position, fixing wrong predictions when a numeric grouping
+      variable is converted to character (or the reverse) between fitting
+      and prediction (GH #616).
       \item \code{simulate()} with a \code{re.form} that omits some
       random-effects terms now draws each omitted term from its own
       estimated covariance matrix. Previously the omitted terms were
