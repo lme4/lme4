@@ -153,6 +153,7 @@ simulate.formula_lhs <- function(object, nsim=1, seed=NULL, ...){
   m$class <- substr(m$name, nchar(prefix) + 1L, 1e4)
   pkgs <- lapply(m$name, function(nm) {
     where <- utils::getAnywhere(nm)[["where"]]
+    where <- where[grepl("^(package:|namespace:)| from namespace ", where)]
     unique(gsub(".*[ :]", "", where))
   })
   unlist(stats::setNames(pkgs, m$class))
