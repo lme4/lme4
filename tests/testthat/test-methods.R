@@ -1282,3 +1282,83 @@ if (testLevel > 1) withAutoprint({
 }) ## testLevel > 1
 
 
+
+test_that("getME(., 'ST') is consistent with 'Tlist' for structured terms (GH #1070)", {
+    ## L = T S, with T unit lower triangular and S diagonal; ST packs
+    ## T (below the diagonal) and S (on the diagonal) into one matrix
+    ST2L <- function(ST) {
+        Tm <- ST
+        diag(Tm) <- 1
+        Tm[upper.tri(Tm)] <- 0
+        Tm %*% diag(diag(ST), nrow(ST))
+    }
+    check_ST <- function(m) {
+        ST <- getME(m, "ST")
+        Tl <- getME(m, "Tlist")
+        expect_equal(names(ST), names(Tl))
+        for (i in seq_along(ST))
+            expect_equal(ST2L(ST[[i]]), Tl[[i]], ignore_attr = TRUE)
+    }
+    expect_no_warning(
+        m_us <- lmer(Reaction ~ Days + (Days | Subject), sleepstudy))
+    check_ST(m_us)
+    expect_no_warning(
+        m_diag <- lmer(Reaction ~ Days + diag(Days | Subject), sleepstudy))
+    check_ST(m_diag)
+    th <- unname(getME(m_diag, "theta"))
+    expect_equal(unname(diag(getME(m_diag, "ST")$Subject)), th)
+    expect_equal(getME(m_diag, "ST")$Subject[2, 1], 0)
+
+    ## homogeneous cs() and ar1() with three levels
+    dd <- transform(sleepstudy, Dayf = factor(Days %in% c(0, 1, 2, 3) * 1 +
+                                              Days %in% c(4, 5, 6) * 2))
+    for (cov in c("cs", "ar1")) {
+        form <- as.formula(sprintf("Reaction ~ Dayf + %s(0 + Dayf | Subject, hom = TRUE)", cov))
+        m <- suppressWarnings(lmer(form, dd))
+        expect_no_warning(check_ST(m))
+    }
+})
+
+test_that("getME(., 'ST') follows theta after setParams() (GH #1070)", {
+    m_us <- lmer(Reaction ~ Days + (Days | Subject), sleepstudy)
+    th <- unname(getME(m_us, "theta")) * c(1.5, 0.5, 2)
+    m_us2 <- lme4:::setParams(m_us, list(theta = th, beta = fixef(m_us)))
+    expect_equal(unname(getME(m_us2, "theta")), th)
+    expect_equal(getME(m_us2, "ST")$Subject,
+                 lme4:::vec2STlist(th, n = 2)[[1]])
+    expect_false(isTRUE(all.equal(getME(m_us2, "ST"), getME(m_us, "ST"))))
+
+    m_diag <- lmer(Reaction ~ Days + diag(Days | Subject), sleepstudy)
+    th <- unname(getME(m_diag, "theta")) * c(2, 0.5)
+    m_diag2 <- lme4:::setParams(m_diag, list(theta = th, beta = fixef(m_diag)))
+    expect_equal(unname(diag(getME(m_diag2, "ST")$Subject)), th)
+})
+
+test_that("chol2ST() handles zero diagonal elements (GH #1070)", {
+    ## singular case: zero variance for one random effect, so a zero
+    ## column in the Cholesky factor; the result must not contain NaN
+    expect_equal(lme4:::chol2ST(diag(c(0, 1))), diag(c(0, 1)))
+    expect_equal(lme4:::chol2ST(diag(c(1, 0))), diag(c(1, 0)))
+    L <- matrix(c(1, 0.5, 0, 0), 2)   # zero final diagonal element
+    expect_equal(lme4:::chol2ST(L), L)
+    expect_equal(lme4:::chol2ST(matrix(0, 1, 1)), matrix(0, 1, 1))
+    L3 <- matrix(c(2, 1, 0.5,  0, 0, 0,  0, 0, 3), 3)  # zero middle column
+    ST3 <- lme4:::chol2ST(L3)
+    expect_false(anyNA(ST3))
+    expect_equal(diag(ST3), diag(L3))
+    ## a regular factor round-trips: L = T S
+    L4 <- matrix(c(1, .5, .25,  0, .2, .1,  0, 0, .3), 3)
+    ST4 <- lme4:::chol2ST(L4)
+    Tm <- ST4; diag(Tm) <- 1; Tm[upper.tri(Tm)] <- 0
+    expect_equal(Tm %*% diag(diag(ST4)), L4)
+
+    ## a singular diag() fit gives finite ST factors
+    set.seed(20261226)
+    dd <- data.frame(g = gl(20, 6), x = rnorm(120))
+    dd$y <- rnorm(120)
+    m <- suppressMessages(suppressWarnings(
+        lmer(y ~ x + diag(x | g), dd, control = lmerControl(check.conv.singular = "ignore"))))
+    expect_true(isSingular(m))
+    expect_false(anyNA(getME(m, "ST")$g))
+    expect_equal(unname(diag(getME(m, "ST")$g)), unname(getME(m, "theta")))
+})
