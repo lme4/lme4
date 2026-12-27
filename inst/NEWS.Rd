@@ -41,6 +41,20 @@
   }
   \subsection{BUG FIXES}{
     \itemize{
+      \item \code{predict.merMod()} with \code{newdata = NULL} and an
+      explicit \code{na.action = na.pass} now returns one prediction per
+      row of the original data, including rows omitted from the fit
+      because of missing values; it stops with an informative error if
+      the original data cannot be found (GH #505).
+      \item \code{predict()} with an explicit \code{re.form}, and
+      \code{simulate()} with \code{re.form = NULL} or \code{use.u = TRUE},
+      no longer fail for models fitted with \code{subset}: the random
+      effects are evaluated on the rows the model was fitted to, not on
+      the whole data (GH #1065).
+      \item \code{refit()} saves the supplied \code{newweights}, before
+      filtering rows, in a new child of the formula environment so that
+      \code{update()} can use the full vector without modifying existing
+      environments (GH #1009).
       \item \code{simulate()} for inverse Gaussian GLMMs now uses
       the correct conditional variance \eqn{\mu^3\sigma^2/w_i};
       previously it used \eqn{\mu^3\sigma/w_i}. This also affects
@@ -56,12 +70,24 @@
       \item \code{weights()} for \code{merMod} fits now returns a vector
       named with the model-frame row names, like \code{fitted()}
       (GH #207).
+      \item \code{simulate()} for a binomial \code{glmer} fit with a
+      two-column response and \code{newdata} now takes the binomial
+      sizes from the response columns in \code{newdata}. Previously the
+      sizes of the original data were recycled, which gave warnings and
+      wrong results. If \code{newdata} lacks the response columns,
+      \code{simulate()} stops and asks for the \code{weights} argument
+      (GH #336).
       \item \code{profile()} of the fixed effects of an \code{lmer} fit
       with a structured covariance (\code{cs}, \code{ar1}, \code{toep})
       no longer fails with "objective in x0 returns NA": the upper
       bounds on the covariance parameters (e.g. \eqn{|\rho| \le 1}) are
       now passed to the optimizer, which previously could step outside
       the parameter space.
+      \item compound-symmetry (\code{cs}) covariance structures now give
+      finite Cholesky factors at both correlation limits
+      (\eqn{\rho = 1} and \eqn{\rho = -1/(n-1)}); previously these gave
+      \code{NaN} deviances, breaking \code{refitML()} and
+      \code{profile()} (GH #1035, @M-Colley).
       \item \code{glmer.nb()} accepts partial initialization settings in
       \code{initCtrl} and custom values of \code{interval} and \code{tol}
       (GH #705).

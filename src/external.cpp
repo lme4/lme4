@@ -1443,4 +1443,5 @@ void R_init_lme4(DllInfo *dll)
 {
     R_registerRoutines(dll, NULL, CallEntries, NULL, NULL);
     R_useDynamicSymbols(dll, (Rboolean)FALSE);
+    R_forceSymbols(dll, (Rboolean)TRUE);
 }

@@ -281,6 +281,37 @@ test_that("unit tests for compound symmetry covariances", {
   }
 })
 
+test_that("compound symmetry factors are finite at the correlation limits", {
+  for (nc in c(2L, 6L)) {
+    for (hom in c(TRUE, FALSE)) {
+      sds <- if (hom) rep(1.5, nc) else seq(0.5, 1.5, length.out = nc)
+      sd_par <- if (hom) sds[1L] else sds
+      cov <- new("Covariance.cs", nc = nc, hom = hom)
+      for (rho in c(-1 / (nc - 1L), 1)) {
+        cov <- setPar(cov, c(sd_par, rho))
+        expected <- rho * tcrossprod(sds)
+        diag(expected) <- sds^2
+
+        expect_true(all(is.finite(getTheta(cov))))
+        expect_equal(tcrossprod(getLambda(cov)), expected, tolerance = 1e-10)
+      }
+    }
+  }
+})
+
+test_that("the compound symmetry upper limit gives finite deviance and ML refit", {
+  dat <- transform(sleepstudy, Dayf = factor(Days))
+  fit <- suppressWarnings(suppressMessages(
+    lmer(Reaction ~ Days + cs(0 + Dayf | Subject, hom = TRUE), data = dat)
+  ))
+  devfun <- update(fit, REML = FALSE, devFunOnly = TRUE)
+  interior <- devfun(c(1.5, 0.5))
+
+  expect_true(is.finite(devfun(c(1.5, 1))))
+  expect_equal(devfun(c(1.5, 0.5)), interior)
+  expect_true(is.finite(sigma(suppressWarnings(refitML(fit)))))
+})
+
 test_that("unit tests for autoregressive covariances", {
   
   for (nc in c(0:4, 16L, 64L, 256L)){

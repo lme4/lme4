@@ -953,3 +953,49 @@ test_that("subsetTheta() matching rules (GH #1025)", {
     rt <- list(cnms = list(Subject = c("a", "b")), reCovs = lme4:::getReCovs(fm3))
     expect_equal(lme4:::subsetTheta(fm3, rt), unname(getME(fm3, "theta")))
 })
+
+test_that("predict(na.action = na.pass) with newdata = NULL keeps all rows (GH #505)", {
+  d <- sleepstudy
+  d$Reaction[3] <- NA
+  d$Days[10] <- NA
+  m <- lmer(Reaction ~ Days + (Days | Subject), d)
+  p <- predict(m, na.action = na.pass)
+  expect_equal(length(p), nrow(d))
+  ## NA only where a predictor is missing
+  expect_identical(unname(which(is.na(p))), 10L)
+  expect_equal(unname(p[-c(3, 10)]), unname(predict(m)))
+  expect_equal(unname(p), unname(predict(m, newdata = d)))
+  ## default behaviour is unchanged
+  expect_equal(length(predict(m)), nrow(d) - 2)
+  ## fits with na.exclude, and GLMMs
+  m2 <- update(m, na.action = na.exclude)
+  expect_equal(length(predict(m2, na.action = na.pass)), nrow(d))
+  gd <- cbpp
+  gd$size[2] <- NA
+  g <- glmer(cbind(incidence, size - incidence) ~ period + (1 | herd), gd,
+             family = binomial)
+  expect_equal(length(predict(g, na.action = na.pass)), nrow(gd))
+  ## data that cannot be recovered
+  m4 <- lmer(Reaction ~ Days + (Days | Subject), data = d)
+  m4@call$data <- quote(nonexistent_data_object)
+  expect_error(predict(m4, na.action = na.pass), "cannot recover")
+})
+                      
+test_that("conditional predictions and simulations work after subset (#1065)", {
+    set.seed(1)
+    d <- data.frame(x = rnorm(200), g = factor(sample(1:10, 200, TRUE)))
+    d$y <- rpois(200, exp(0.5 + d$x))
+    m <- glmer(y ~ x + (1|g), data = d, family = poisson, subset = x > 0)
+    expect_equal(predict(m, re.form = ~(1|g)), predict(m))
+    expect_equal(nrow(simulate(m, re.form = NULL)), nobs(m))
+    expect_equal(nrow(simulate(m, use.u = TRUE)), nobs(m))
+    ml <- lmer(y ~ x + (1|g), data = d, subset = x > 0)
+    expect_equal(predict(ml, re.form = ~(1|g)), fitted(ml))
+    ## a missing value inside the subset is padded back with na.exclude
+    d$x2 <- d$x
+    d$x2[c(3, 50, 120)] <- NA
+    mn <- lmer(y ~ x2 + (1|g), data = d, subset = x > 0, na.action = na.exclude)
+    pn <- predict(mn, re.form = ~(1|g))
+    expect_equal(pn, fitted(mn))
+    expect_equal(sum(is.na(pn)), sum(is.na(d$x2[d$x > 0])))
+})
