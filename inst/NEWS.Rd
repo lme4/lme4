@@ -41,6 +41,12 @@
   }
   \subsection{BUG FIXES}{
     \itemize{
+      \item \code{getME(., "ST")} now gives correct results for
+      \code{diag()} terms and for homogeneous \code{cs()} and
+      \code{ar1()} terms (it recycled \code{theta}, with a warning, for
+      terms with fewer parameters than a full lower triangle); it is
+      computed from the same Cholesky factors as \code{"Tlist"}
+      (GH #1070).
       \item \code{predict.merMod()} with \code{newdata = NULL} and an
       explicit \code{na.action = na.pass} now returns one prediction per
       row of the original data, including rows omitted from the fit
@@ -91,6 +97,10 @@
       \item \code{glmer.nb()} accepts partial initialization settings in
       \code{initCtrl} and custom values of \code{interval} and \code{tol}
       (GH #705).
+      \item \code{predict()} matches random-effect levels by name rather
+      than by position, fixing wrong predictions when a numeric grouping
+      variable is converted to character (or the reverse) between fitting
+      and prediction (GH #616).
       \item \code{simulate()} with a \code{re.form} that omits some
       random-effects terms now draws each omitted term from its own
       estimated covariance matrix. Previously the omitted terms were

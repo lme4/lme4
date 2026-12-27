@@ -403,13 +403,8 @@ levelfun <- function(x, nl.n, allow.new.levels=FALSE) {
         newx[rownames(x),] <- x
         x <- newx
     }
-    ## 2. find and deal with missing old levels
-    ## ... these should have been dropped when making the Z matrices
-    ##     etc. in mkReTrms, so we'd better drop them here to match ...
-    if (!all(r.inn <- rownames(x) %in% nl.n)) {
-        x <- x[r.inn,,drop=FALSE]
-    }
-    return(x)
+    ## Match the level order in the rebuilt random-effects design.
+    x[nl.n, , drop = FALSE]
 }
 
 ## \code{\link{predict}} method for \code{\linkS4class{merMod}} objects
