@@ -27,7 +27,11 @@ importFrom("stats",
            rstandard, rstudent,
            runif, sd, setNames, simulate, symnum, terms, terms.formula,
            update, update.formula, var, vcov, weights, na.action)
-importFrom("utils", flush.console, packageVersion, sessionInfo, stack, str, capture.output)
+## getS3method is needed to list the simulate.formula methods in ?simulate.formula:
+## utils::getAnywhere() looks it up from the lme4 namespace, and utils is not
+## always attached (e.g. in some R CMD check steps)
+importFrom("utils", flush.console, getS3method, packageVersion, sessionInfo,
+           stack, str, capture.output)
 if(getRversion() >= "3.5.0") {
     importFrom("utils", warnErrList)
 } else {
