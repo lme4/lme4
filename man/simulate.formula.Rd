@@ -53,5 +53,5 @@ See \url{https://github.com/lme4/lme4/issues/566} and
 further discussion.
 }
 \seealso{
-\Sexpr[stage=render,results=rd]{statnet.common:::.format_formula_lhs_methods("simulate")}
+\Sexpr[stage=render,results=rd]{lme4:::.format_formula_lhs_methods("simulate")}
 }

@@ -71,7 +71,7 @@
 ## \url{https://github.com/statnet/statnet.common/issues/46} for
 ## further discussion.
 ##
-## @seealso \Sexpr[stage=render,results=rd]{statnet.common:::.format_formula_lhs_methods("simulate")}
+## @seealso \Sexpr[stage=render,results=rd]{lme4:::.format_formula_lhs_methods("simulate")}
 simulate.formula <- function(object, nsim=1, seed=NULL, ..., basis, newdata, data) {
   ## utility fun for generating new class
   cfun <- function(cc) {
@@ -147,16 +147,15 @@ simulate.formula_lhs <- function(object, nsim=1, seed=NULL, ...){
 # given generic, named by the class being implemented.
 .list_formula_lhs_methods <- function(generic) {
   prefix <- paste0(generic, ".formula_lhs_")
-  m <- utils::methods(generic) |> attr("info")
+  m <- attr(utils::methods(generic), "info")
   m$name <- rownames(m)
   m <- m[startsWith(m$name, prefix), , drop = FALSE]
   m$class <- substr(m$name, nchar(prefix) + 1L, 1e4)
-  lapply(m$name, utils::getAnywhere) |>
-    lapply(`[[`, "where") |>
-    lapply(gsub, pattern = ".*[ :]", replacement = "") |>
-    lapply(unique) |>
-    setNames(m$class) |>
-    unlist()
+  pkgs <- lapply(m$name, function(nm) {
+    where <- utils::getAnywhere(nm)[["where"]]
+    unique(gsub(".*[ :]", "", where))
+  })
+  unlist(stats::setNames(pkgs, m$class))
 }
 
 .format_formula_lhs_methods <- function(generic) {
