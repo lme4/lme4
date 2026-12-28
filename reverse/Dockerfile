@@ -74,6 +74,15 @@ RUN WITH_SUGGESTS=${WITH_SUGGESTS} WITH_BIOC=${WITH_BIOC} Rscript /opt/revdep/se
 ## the image; check_one.R points R_USER_CACHE_DIR at a writable per-job copy
 ## of /opt/revdep/Rcache, since $HOME is not usable under singularity --no-home.
 ## scider imports RBioFormats, and OSTA imports scider.
+##
+## The library's server is sometimes unreachable; a bioformats_package_X.Y.Z.jar
+## in the build context is put in the cache instead of being downloaded
+## (RBioFormats ignores it if it wants another version).  The jar is optional:
+## the COPY needs check_one.R because it fails if nothing at all matches.
+COPY check_one.R bioformats_package_*.jar /opt/revdep/
+RUN mkdir -p /opt/revdep/Rcache/R/RBioFormats && \
+    find /opt/revdep -maxdepth 1 -name 'bioformats_package_*.jar' \
+        -exec mv -t /opt/revdep/Rcache/R/RBioFormats {} +
 RUN R_DEFAULT_INTERNET_TIMEOUT=1200 R_USER_CACHE_DIR=/opt/revdep/Rcache \
     Rscript -e 'bspm::disable(); install.packages(c("RBioFormats", "scider", "OSTA"), repos = BiocManager::repositories(), dependencies = FALSE); stopifnot(all(c("RBioFormats", "scider", "OSTA") %in% rownames(installed.packages())))'
 

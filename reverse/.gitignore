@@ -1,3 +1,4 @@
 *.sif
 results_*/
 local_check*/
+bioformats_package_*.jar

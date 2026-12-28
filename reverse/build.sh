@@ -12,6 +12,9 @@
 ## The old and new tarballs are sorted by version number inside the image
 ## (see setup_revdeps.R) so argument order doesn't matter.
 ##
+## A bioformats_package_X.Y.Z.jar in reverse/, if present, is used instead of
+## downloading the Java library that RBioFormats needs.
+##
 ## Produces:
 ##   lme4_revdep.sif  in the reverse/ directory
 ##
@@ -96,6 +99,13 @@ cp "$SCRIPT_DIR/Dockerfile" \
    "$SCRIPT_DIR/slurm_submit.sh" \
    "$SCRIPT_DIR/slurm_job.sh" \
    "$BUILDCTX/"
+
+## optional local copy of the Bio-Formats Java library (see Dockerfile)
+for jar in "$SCRIPT_DIR"/bioformats_package_*.jar; do
+    [ -e "$jar" ] || continue
+    echo "local jar      : $jar"
+    cp "$jar" "$BUILDCTX/"
+done
 
 ## Build Docker image (setup_revdeps.R inside determines old vs new by version)
 if [ -n "${REFRESH_BASE}" ]; then

@@ -98,6 +98,21 @@ wget https://cran.r-project.org/src/contrib/lme4_${OLD}.tar.gz
 bash build.sh lme4_${OLD}.tar.gz lme4_${NEW}.tar.gz   # -> lme4_revdep.sif
 ```
 
+#### Local copy of the Bio-Formats library
+
+Installing `RBioFormats` downloads a ~45 MB jar from
+`downloads.openmicroscopy.org`, which is sometimes unreachable and then
+stops the build. If `reverse/` contains a
+`bioformats_package_X.Y.Z.jar` (ignored by git), it is used instead. Keep
+the file name: a jar whose version doesn't match what `RBioFormats` wants is
+ignored. To get one from an existing image:
+
+```bash
+id=$(docker create IMAGE)
+docker cp $id:/opt/revdep/Rcache/R/RBioFormats/bioformats_package_7.3.0.jar .
+docker rm $id
+```
+
 #### Build flags
 
 | Flag | Effect | Image tag suffix | Approx. compressed size | Approx. build time |

@@ -26,6 +26,12 @@ ARG WITH_BIOC=true
 ## served from the Docker build cache
 ARG REFRESH_STAMP
 
+## optional local copy of the Bio-Formats Java library (see Dockerfile)
+COPY check_one.R bioformats_package_*.jar /opt/revdep/
+RUN mkdir -p /opt/revdep/Rcache/R/RBioFormats && \
+    find /opt/revdep -maxdepth 1 -name 'bioformats_package_*.jar' \
+        -exec mv -t /opt/revdep/Rcache/R/RBioFormats {} +
+
 ## R_DEFAULT_INTERNET_TIMEOUT / R_USER_CACHE_DIR: in case RBioFormats is
 ## updated (see Dockerfile)
 RUN echo "refresh ${REFRESH_STAMP}" && \
