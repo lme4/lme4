@@ -159,6 +159,8 @@ setParams <- function(object, params, inplace=FALSE, subset=FALSE, requireSigma=
         newObj@pp <- newObj@pp$copy()
         newObj@resp <- newObj@resp$copy()
         if (!is.null(beta)) {
+            if (!is.null(s <- getScaling(object@pp$X)))
+                beta <- scaleBeta(beta, s)
             newObj@pp$setBeta0(beta)
             newObj@beta <- beta
         }
@@ -521,6 +523,8 @@ predict.merMod <- function(object, newdata=NULL, newparams=NULL,
         if (!random.only) {
             X <- getME(object, "X")
             X.col.dropped <- attr(X, "col.dropped")
+            ## X and object@beta are scaled if the fit was autoscaled
+            scaling <- getScaling(X)
             ## modified from predict.glm ...
             if (is.null(newdata)) {
                 ## Use original model 'X' matrix and offset
@@ -575,8 +579,9 @@ predict.merMod <- function(object, newdata=NULL, newparams=NULL,
                 ## only need to drop if new data specified ...
                 if(is.numeric(X.col.dropped) && length(X.col.dropped) > 0)
                     X <- X[, -X.col.dropped, drop=FALSE]
+                if (!is.null(scaling)) X <- scaleX(X, scaling)
             }
-            pred <- drop(X %*% fixef(object))
+            pred <- drop(X %*% object@beta)
 
             ## FIXME:: need to unname()  ?
             ## FIXME: is this redundant??

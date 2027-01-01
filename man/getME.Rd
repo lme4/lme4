@@ -15,7 +15,7 @@ getME(object, name, ...)
                "n_rtrms", "n_rfacs", "N", "n", "p", "q", "npar",
                "p_i", "l_i", "q_i", "k", "m_i", "m",
                "cnms", "devcomp", "offset", "lower", "devfun", "devarg",
-               "glmer.nb.theta"),
+               "glmer.nb.theta", "unscaleMat"),
       \dots)
 }
 \arguments{
@@ -72,7 +72,9 @@ getME(object, name, ...)
 	involved in the random effect terms}
       \item{\code{"fixef"}}{fixed-effects parameter estimates}
       \item{\code{"beta"}}{fixed-effects parameter estimates (identical
-	to the result of \code{\link{fixef}}, but without names)}
+	to the result of \code{\link{fixef}}, but without names, except that
+	it is on the scaled scale for autoscaled fits: see
+	\code{"unscaleMat"})}
       \item{\code{"theta"}}{lower triangular entries of Cholesky
 	factors of relative random effect covariance matrices, stored in
 	column-major order.}
@@ -167,6 +169,16 @@ getME(object, name, ...)
 	only for \code{\link{glmer.nb}}.}
 
       %% -- keep at the very end:
+      \item{\code{"unscaleMat"}}{square matrix \eqn{M} such that
+	\code{M \%*\% getME(., "beta")} gives the fixed-effect
+	coefficients on the original scale of the predictors. It is the
+	identity matrix unless the model was fitted with
+	\code{autoscale = TRUE} (see \code{\link{lmerControl}}), in which
+	case \code{"X"}, \code{"beta"}, \code{"RX"} and \code{"RZX"} are
+	on the scaled scale.  With \eqn{V} the covariance matrix of the
+	scaled coefficients, \eqn{M V M'} is the covariance matrix on the
+	original scale, and \code{X \%*\% solve(M)} is the original model
+	matrix.}
       \item{\code{"ALL"}}{get all of the above as a \code{\link{list}}.}
     }
   }

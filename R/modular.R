@@ -565,6 +565,10 @@ getStart <- function(start, rho, nAGQ) {
         stop(gettextf("starting value of '%s' has length not equal to %.0f",
                       "fixef", length(fixef0)),
              domain = NA)
+    ## start$fixef is on the original scale, unlike start$beta and getME(, "beta")
+    if (is.list(start) && !is.null(start$fixef) &&
+        !is.null(s <- getScaling(rho$pp$X)))
+        fixef <- scaleBeta(fixef, s)
     if (nAGQ > 0L) c(par, fixef) else par
 }
 
