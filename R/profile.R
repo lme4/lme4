@@ -510,7 +510,7 @@ devfun2 <- function(fm,
     ## 'useSc' (NLMM/LMM: scale theta by sigma)
     ## hasSc := GLMMuseSc <- fm@devcomp$dims[["useSc"]]
     stopifnot(is(fm, "merMod"))
-    fm <- refitML(fm)
+    fm <- unscaleFit(refitML(fm))
     mkTheta <- mkMkTheta(getReCovs(fm))
     basedev <- -2*c(logLik(fm))  ## no longer deviance()
     vlist <- lengths(fm@cnms)

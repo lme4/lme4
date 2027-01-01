@@ -1098,25 +1098,99 @@ quad.tdiag <- function(M, x) {
     rowSums(tcrossprod(x, M) * x)
 }
 
-## attempt to modularize vcov scaling; more details in the autoscale vignette
-## @param vv represents the variance-covariance matrix before modification
-## @param sc represents the scale vector
-## @param ce represents the center vector
-scale_vcov <- function(vv, sc, ce) {
-  other_vars <- setdiff(colnames(vv), "(Intercept)")
-  ## 1. Modifying the intercept
-  sig_0sq <- vv["(Intercept)", "(Intercept)"]
-  sig_0isq <- vv["(Intercept)", other_vars]
-  total1 <- -2 *sum((ce/sc) * sig_0isq)
-  small_vv <- as.matrix(vv[other_vars, other_vars])
-  total2 <- crossprod(ce / sc, small_vv %*% (ce / sc))[[1]]
-  vv["(Intercept)", "(Intercept)"] <- sig_0sq + total1 + total2
-  ## 2. Modifying without intercept
-  updated_2 <- (sig_0isq)/sc - (small_vv %*% (ce/sc))/sc
-  vv["(Intercept)", other_vars] <- updated_2
-  vv[other_vars, "(Intercept)"] <- updated_2
-  vv[other_vars, other_vars] <- vv[other_vars, other_vars] * outer(1/sc, 1/sc)
-  vv <- as_dpoMatrix(vv)
+## Autoscaling constants for each column of X (1 and 0 for unscaled columns),
+## or NULL if X was not scaled
+getScaling <- function(X) {
+    if (is.null(sc <- attr(X, "scaled:scale"))) return(NULL)
+    nms <- colnames(X)
+    ## objects saved by lme4 <= 2.1-1 with a single scaled column
+    ## have unnamed attributes (GH #1077)
+    if (is.null(names(sc))) names(sc) <- setdiff(nms, "(Intercept)")
+    ce <- attr(X, "scaled:center")
+    if (!is.null(ce)) names(ce) <- names(sc)
+    ## names may include columns dropped for rank deficiency
+    fill <- function(value, default) {
+        v <- setNames(rep(default, length(nms)), nms)
+        j <- intersect(names(value), nms)
+        v[j] <- value[j]
+        v
+    }
+    list(scale = fill(sc, 1), center = fill(ce, 0))
+}
+
+## An autoscaled fit stores X, beta and the decomposition on the scaled scale;
+## the functions below convert to and from the original scale at the points
+## where values enter or leave it.  's' is the result of getScaling().
+
+## matrix M with: original coefficients = M %*% scaled coefficients,
+## or NULL if X was not scaled
+getUnscaleMat <- function(X) {
+    if (is.null(s <- getScaling(X))) return(NULL)
+    M <- diag(1 / s$scale, length(s$scale))
+    dimnames(M) <- list(colnames(X), colnames(X))
+    int <- which(colnames(X) == "(Intercept)")
+    if (length(int)) M[int, ] <- M[int, ] - s$center / s$scale
+    M
+}
+
+## coefficients on the original scale -> scaled scale
+scaleBeta <- function(beta, s) {
+    res <- beta * s$scale
+    int <- names(s$scale) == "(Intercept)"
+    res[int] <- beta[int] + sum(s$center * beta)
+    res
+}
+
+## model matrix on the original scale -> scaled scale
+scaleX <- function(X, s) {
+    j <- colnames(X)
+    X[] <- sweep(sweep(X, 2, s$center[j], "-"), 2, s$scale[j], "/")
+    X
+}
+
+## back-transform a variance-covariance matrix of the fixed effects;
+## more details in the autoscale vignette
+## @param M result of getUnscaleMat()
+scale_vcov <- function(vv, M) {
+    res <- M %*% as.matrix(vv) %*% t(M)
+    dimnames(res) <- dimnames(vv)
+    ## exact symmetry, lost to rounding in the product
+    as_dpoMatrix((res + t(res)) / 2)
+}
+
+## Copy of an autoscaled fit with X, beta and the Hessian on the original
+## scale.  The decomposition is recomputed from the unscaled X, which can fail
+## for extremely badly scaled predictors, so this is used only where the
+## calculations must run on the original scale (profiling).
+unscaleFit <- function(object) {
+    old <- object@pp
+    if (is.null(M <- getUnscaleMat(old$X))) return(object)
+    s <- getScaling(old$X)
+    X <- old$X
+    X[] <- sweep(sweep(X, 2, s$scale, "*"), 2, s$center, "+")
+    attr(X, "scaled:scale") <- attr(X, "scaled:center") <- NULL
+    pp <- tryCatch(
+        new(class(old), X = X, Zt = old$Zt, Lambdat = old$Lambdat,
+            Lind = old$Lind, theta = object@theta + 0, n = nrow(X),
+            Xwts = old$Xwts + 0, beta0 = drop(M %*% old$beta0),
+            delb = drop(M %*% old$delb), delu = old$delu + 0,
+            u0 = old$u0 + 0),
+        error = function(e)
+            stop("cannot express this autoscaled fit on the original scale (",
+                 conditionMessage(e), "); center and rescale the predictors ",
+                 "in the data and refit", call. = FALSE))
+    object@pp <- pp
+    object@beta <- drop(M %*% object@beta)
+    ## GLMMs: Hessian and gradient are with respect to (theta, beta)
+    H <- object@optinfo$derivs$Hessian
+    nth <- getParLength(object)
+    if (!is.null(H) && isGLMM(object) && nrow(H) == nth + length(object@beta)) {
+        J <- as.matrix(Matrix::bdiag(diag(nth), solve(M)))
+        object@optinfo$derivs$Hessian <- crossprod(J, H %*% J)
+        object@optinfo$derivs$gradient <-
+            drop(crossprod(J, object@optinfo$derivs$gradient))
+    }
+    object
 }
 
 ## Used for padding NAs to Cmat accordingly in predict.merMod

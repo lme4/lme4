@@ -155,3 +155,100 @@ test_that("glmer(): back transform matches similar model", {
                         tolerance = 1e-4))
 })
 
+
+test_that("autoscale with a single predictor column (GH #1077)", {
+  m0 <- lmer(Reaction ~ Days + (Days | Subject), sleepstudy)
+  m1 <- update(m0, control = lmerControl(autoscale = TRUE))
+  nd <- data.frame(Days = c(0, 9), Subject = "308")
+  expect_equal(fixef(m1), fixef(m0), tolerance = 1e-6)
+  expect_equal(coef(summary(m1)), coef(summary(m0)), tolerance = 1e-5)
+  expect_equal(predict(m1, nd), predict(m0, nd), tolerance = 1e-6)
+  expect_equal(simulate(m1, newdata = nd, seed = 1),
+               simulate(m0, newdata = nd, seed = 1), tolerance = 1e-5)
+})
+
+test_that("autoscale with rank deficiency or without an intercept", {
+  set.seed(20270101)
+  dd <- transform(sleepstudy, x = runif(nrow(sleepstudy), 1, 100),
+                  z = 0)
+  forms <- list(
+    ## rank-deficient (including an all-zero column)
+    Reaction ~ Days + I(2 * Days) + x + z + (1 | Subject),
+    ## no intercept
+    Reaction ~ 0 + Days + (1 | Subject),
+    Reaction ~ 0 + Days + x + (1 | Subject),
+    ## intercept only
+    Reaction ~ 1 + (1 | Subject))
+  for (f in forms) {
+    m0 <- suppressMessages(lmer(f, dd))
+    m1 <- suppressMessages(update(m0, control = lmerControl(autoscale = TRUE)))
+    expect_equal(fixef(m1), fixef(m0), tolerance = 1e-5)
+    ## explicit methods: merDeriv (loaded by other tests) overrides vcov()
+    v0 <- lme4:::vcov.merMod(m0)
+    v1 <- lme4:::vcov.merMod(m1)
+    expect_equal(as.matrix(v1), as.matrix(v0), tolerance = 1e-5)
+    expect_equal(v1@factors$correlation, v0@factors$correlation,
+                 tolerance = 1e-5)
+    expect_equal(model.matrix(m1), model.matrix(m0), check.attributes = FALSE)
+    expect_equal(predict(m1, dd[1:3, ]), predict(m0, dd[1:3, ]),
+                 tolerance = 1e-5)
+  }
+})
+
+test_that("autoscaled fits agree with unscaled fits in downstream methods", {
+  set.seed(20270101)
+  dd <- transform(sleepstudy, x = runif(nrow(sleepstudy), 1, 100))
+  nd <- dd[c(1, 50, 100), ]
+  same <- function(f, m1, m0, ..., tolerance = 1e-4)
+    expect_equal(f(m1, ...), f(m0, ...), tolerance = tolerance)
+  for (form in list(Reaction ~ Days + (1 | Subject),
+                    Reaction ~ Days + x + (Days | Subject),
+                    Reaction ~ 0 + Days + x + (1 | Subject))) {
+    m0 <- lmer(form, dd)
+    m1 <- update(m0, control = lmerControl(autoscale = TRUE))
+    same(predict, m1, m0)
+    same(predict, m1, m0, re.form = NA)
+    same(predict, m1, m0, newdata = nd, re.form = NA)
+    same(function(m, ...) predict(m, ...)$se.fit, m1, m0, se.fit = TRUE)
+    same(function(m, ...) predict(m, ...)$se.fit, m1, m0,
+         newdata = nd, se.fit = TRUE)
+    same(simulate, m1, m0, seed = 1)
+    ## setParams() warns that theta is not specified
+    suppressWarnings(same(simulate, m1, m0, seed = 1,
+                          newparams = list(beta = fixef(m0))))
+    same(function(m) as.matrix(lme4:::vcov.merMod(m, full = TRUE)), m1, m0)
+    same(function(m) fixef(refit(m, dd$Reaction + 10 * dd$Days)), m1, m0)
+    same(function(m) suppressMessages(confint(m, parm = "beta_",
+                                              quiet = TRUE)), m1, m0,
+         tolerance = 1e-3)
+  }
+})
+
+test_that("autoscaled glmer fits agree in downstream methods", {
+  set.seed(20270101)
+  cb <- transform(cbpp, v = runif(nrow(cbpp), 10, 100))
+  m0 <- glmer(cbind(incidence, size - incidence) ~ v + (1 | herd),
+              data = cb, family = binomial)
+  m1 <- update(m0, control = glmerControl(autoscale = TRUE))
+  expect_equal(predict(m1), predict(m0), tolerance = 1e-3)
+  expect_equal(simulate(m1, seed = 1), simulate(m0, seed = 1),
+               tolerance = 1e-3)
+  y <- simulate(m0, seed = 2)[[1]]
+  expect_equal(fixef(refit(m1, y)), fixef(refit(m0, y)), tolerance = 1e-3)
+  s <- update(m1, start = list(theta = getME(m0, "theta"), fixef = fixef(m0)))
+  expect_equal(fixef(s), fixef(m0), tolerance = 1e-3)
+  ci <- function(m) suppressWarnings(suppressMessages(
+    confint(m, parm = "beta_", quiet = TRUE)))
+  expect_equal(ci(m1), ci(m0), tolerance = 1e-2)
+})
+
+test_that("getME(, 'unscaleMat') maps scaled quantities to the original scale", {
+  m0 <- lmer(Reaction ~ Days + (1 | Subject), sleepstudy)
+  m1 <- update(m0, control = lmerControl(autoscale = TRUE))
+  M <- getME(m1, "unscaleMat")
+  expect_equal(drop(M %*% getME(m1, "beta")), fixef(m0), tolerance = 1e-6)
+  expect_equal(getME(m1, "X") %*% solve(M), getME(m0, "X"),
+               check.attributes = FALSE)
+  expect_equal(getME(m0, "unscaleMat"), diag(2), check.attributes = FALSE)
+  expect_identical(dimnames(M), dimnames(getME(m0, "unscaleMat")))
+})

@@ -295,7 +295,9 @@ nlmerControl(optimizer = "Nelder_Mead", tolPwrss = 1e-10,
   \item{autoscale}{if \code{TRUE}, automatically applies scaling for
     the continuous covariates, and then back-transforms the estimates
     back to the original scale to prevent numeric stability without user
-    intervention. Works for both \code{lmer} and \code{glmer}.}
+    intervention. Works for both \code{lmer} and \code{glmer}.
+    If the fixed-effects model has no intercept, columns are scaled
+    (by their root mean square) but not centered.}
   \item{\dots}{other elements to include in check specification}
 }
 \value{
