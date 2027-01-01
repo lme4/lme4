@@ -270,6 +270,9 @@ chkRank.drop.cols <- function(X, kind, tol = 1e-7, method = "qr") {
         ## Save properties of X
         contr <- attr(X, "contrasts")
         asgn <- attr(X, "assign")
+        ## autoscaling information (matched to columns by name)
+        sc <- attr(X, "scaled:scale")
+        ce <- attr(X, "scaled:center")
 
         ## Return the columns correponding to the first qr.x$rank pivot
         ## elements of X:
@@ -284,6 +287,8 @@ chkRank.drop.cols <- function(X, kind, tol = 1e-7, method = "qr") {
         if(!is.null(contr)) attr(X, "contrasts") <- contr
         if(!is.null(asgn))  attr(X, "assign")    <- asgn[keep]
         attr(X, "msgRankdrop") <- msg
+        attr(X, "scaled:scale") <- sc
+        attr(X, "scaled:center") <- ce
         attr(X, "col.dropped") <- setNames(qr.X$pivot[(rnkX+1L):p],
                                            dropped.names)
     }
@@ -439,17 +444,16 @@ mkFormula <- function(formula, mc, data, contrasts, control,
 
     ## Scaling (if autoscale is on...)
     if (!is.null(control$autoscale) && control$autoscale) {
-        if ("(Intercept)" %in% colnames(X)) {
-            ## drop=FALSE: unscaling matches on the column names of scale()'s
-            ## attributes, which are lost if a single column drops to a vector
-            X_scaled <- scale(X[, -1, drop = FALSE])
-            X[, -1] <- X_scaled
-        } else {
-            X_scaled <- scale(X)
-            X <- X_scaled
-        }
-        attr(X, "scaled:center") <- attr(X_scaled, "scaled:center")
-        attr(X, "scaled:scale") <- attr(X_scaled, "scaled:scale")
+        j <- colnames(X) != "(Intercept)"
+        ## centering without an intercept would change the model
+        Xs <- scale(X[, j, drop = FALSE], center = !all(j), scale = FALSE)
+        ## sd if centered, root mean square if not (as in scale())
+        sc <- sqrt(colSums(Xs^2) / max(1, nrow(Xs) - 1))
+        ## leave constant/zero columns for the rank check to drop
+        sc[sc == 0] <- 1
+        X[, j] <- sweep(Xs, 2, sc, "/")
+        attr(X, "scaled:center") <- attr(Xs, "scaled:center")
+        attr(X, "scaled:scale") <- sc
     }
 
     ## backward compatibility (keep no longer than ~2015):

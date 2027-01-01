@@ -985,25 +985,13 @@ fitted.merMod <- function(object, ...) {
 fixef.merMod <- function(object, add.dropped = FALSE, noScale = NULL, ...) {
     X <- getME(object,"X")
     ff <- structure(object@beta, names = dimnames(X)[[2]])
-    
-    if(is.null(noScale) || (!is.null(noScale) && !noScale)){
-      if (!is.null(sc <- attr(X, "scaled:scale"))) {
-        ce <- attr(X, "scaled:center")
-        ## objects saved by lme4 <= 2.1-1 with a single scaled column
-        ## have unnamed attributes (GH #1077)
-        if (is.null(names(sc))) {
-          names(sc) <- names(ce) <- setdiff(names(ff), "(Intercept)")
-        }
-        ## modifying intercept
-        if ("(Intercept)" %in% names(ff)) {
-          intercept_shift <- sum((ff[names(sc)] * ce[names(sc)]) / sc[names(sc)])
-          ff[["(Intercept)"]] <- ff[["(Intercept)"]] - intercept_shift
-        }
-        # modifying beta coefficients
-        ff[names(sc)] <- ff[names(sc)] / sc[names(sc)]
-      }
+
+    if (!isTRUE(noScale) && !is.null(s <- getScaling(X))) {
+        ff <- ff / s$scale
+        int <- names(ff) == "(Intercept)"
+        ff[int] <- ff[int] - sum(s$center * ff)
     }
-    
+
     if (add.dropped) {
         if (!is.null(dd <- attr(X,"col.dropped"))) {
             ## restore positions dropped for rank deficiency
@@ -1123,15 +1111,10 @@ model.matrix.merMod <-
            noScale = NULL,...) {
     X <- object@pp$X
     # Re-scales back the model matrix on command
-    if (!is.null(sc <- attr(object@pp$X, "scaled:scale"))){
-      if((is.null(noScale)) || (!is.null(noScale) && !noScale)){
-        unscale_cols <- setdiff(colnames(X), "(Intercept)")
-        ce <- attr(object@pp$X, "scaled:center")
-        X[, unscale_cols] <- sweep(X[, unscale_cols], 2, sc, `*`)
-        X[, unscale_cols] <- sweep(X[, unscale_cols], 2, ce, `+`)
-      }
+    if (!isTRUE(noScale) && !is.null(s <- getScaling(X))) {
+        X[] <- sweep(sweep(X, 2, s$scale, "*"), 2, s$center, "+")
     }
-    
+
     switch(type[1],
            "fixed" = X,
            "random" = getME(object, "Z"),
@@ -2322,18 +2305,14 @@ vcov.merMod <- function(object, correlation = TRUE, sigm = sigma(object),
     nmsX <- colnames(object@pp$X)
     dimnames(rr) <- list(nmsX,nmsX)
 
+    ## If auto-scaling is enabled (before computing correlations)
+    if (!isTRUE(noScale) && !is.null(s <- getScaling(object@pp$X))) {
+        rr <- scale_vcov(rr, s)
+    }
+
     if(correlation)
         rr@factors$correlation <-
             if(!is.na(sigm)) as(rr, "corMatrix") else rr # (is NA anyway)
-    
-    ## If auto-scaling is enabled
-    if(is.null(noScale) || (!is.null(noScale) && !noScale)){
-      if (!is.null(sc <- attr(object@pp$X, "scaled:scale"))) {
-        ce <- attr(object@pp$X, "scaled:center")
-        
-        rr <- scale_vcov(rr, sc, ce)
-      }
-    }
     rr
 }
 
@@ -2413,8 +2392,10 @@ summary.merMod <- function(object,
     p <- length(coefs <- fixef(object))
 
     ## protect against merDeriv's vcov.glmerMod(), which only
-    ## handles binomial and Poisson values
-    if (is(object, "glmerMod") && !family(object)$family %in% c("binomial", "poisson")) {
+    ## handles binomial and Poisson values, and against its methods
+    ## ignoring autoscaling
+    if (!is.null(attr(object@pp$X, "scaled:scale")) ||
+        (is(object, "glmerMod") && !family(object)$family %in% c("binomial", "poisson"))) {
         vcov <- vcov.merMod
     }
     vc <- vcov(object, use.hessian = use.hessian)

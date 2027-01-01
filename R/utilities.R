@@ -1098,25 +1098,39 @@ quad.tdiag <- function(M, x) {
     rowSums(tcrossprod(x, M) * x)
 }
 
-## attempt to modularize vcov scaling; more details in the autoscale vignette
-## @param vv represents the variance-covariance matrix before modification
-## @param sc represents the scale vector
-## @param ce represents the center vector
-scale_vcov <- function(vv, sc, ce) {
-  other_vars <- setdiff(colnames(vv), "(Intercept)")
-  ## 1. Modifying the intercept
-  sig_0sq <- vv["(Intercept)", "(Intercept)"]
-  sig_0isq <- vv["(Intercept)", other_vars]
-  total1 <- -2 *sum((ce/sc) * sig_0isq)
-  small_vv <- as.matrix(vv[other_vars, other_vars])
-  total2 <- crossprod(ce / sc, small_vv %*% (ce / sc))[[1]]
-  vv["(Intercept)", "(Intercept)"] <- sig_0sq + total1 + total2
-  ## 2. Modifying without intercept
-  updated_2 <- (sig_0isq)/sc - (small_vv %*% (ce/sc))/sc
-  vv["(Intercept)", other_vars] <- updated_2
-  vv[other_vars, "(Intercept)"] <- updated_2
-  vv[other_vars, other_vars] <- vv[other_vars, other_vars] * outer(1/sc, 1/sc)
-  vv <- as_dpoMatrix(vv)
+## Autoscaling constants for each column of X (1 and 0 for unscaled columns),
+## or NULL if X was not scaled
+getScaling <- function(X) {
+    if (is.null(sc <- attr(X, "scaled:scale"))) return(NULL)
+    nms <- colnames(X)
+    ## objects saved by lme4 <= 2.1-1 with a single scaled column
+    ## have unnamed attributes (GH #1077)
+    if (is.null(names(sc))) names(sc) <- setdiff(nms, "(Intercept)")
+    ce <- attr(X, "scaled:center")
+    if (!is.null(ce)) names(ce) <- names(sc)
+    ## names may include columns dropped for rank deficiency
+    fill <- function(value, default) {
+        v <- setNames(rep(default, length(nms)), nms)
+        j <- intersect(names(value), nms)
+        v[j] <- value[j]
+        v
+    }
+    list(scale = fill(sc, 1), center = fill(ce, 0))
+}
+
+## back-transform a variance-covariance matrix; more details in the
+## autoscale vignette
+## @param vv variance-covariance matrix on the scaled scale
+## @param s result of getScaling()
+scale_vcov <- function(vv, s) {
+    ## original-scale coefficients are M %*% scaled coefficients
+    M <- diag(1 / s$scale, length(s$scale))
+    int <- which(names(s$scale) == "(Intercept)")
+    if (length(int)) M[int, ] <- M[int, ] - s$center / s$scale
+    res <- M %*% as.matrix(vv) %*% t(M)
+    dimnames(res) <- dimnames(vv)
+    ## exact symmetry, lost to rounding in the product
+    as_dpoMatrix((res + t(res)) / 2)
 }
 
 ## Used for padding NAs to Cmat accordingly in predict.merMod

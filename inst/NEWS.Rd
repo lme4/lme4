@@ -34,8 +34,12 @@
       \code{fixef()}, \code{summary()}, and \code{predict()} and
       \code{simulate()} with \code{newdata} now report results on the
       original scale when there is only one predictor column besides the
-      intercept (they silently used the scaled coefficients)
-      (GH #1077).
+      intercept, or when the model matrix is rank-deficient (they silently
+      used the scaled coefficients); models without an intercept are no
+      longer centered (which changed the fitted model); and correlations
+      of fixed effects are reported (GH #1077).
+      \code{summary()} of an autoscaled fit is no longer affected by
+      \pkg{merDeriv}'s \code{vcov()} methods.
       \item \code{getME(., "ST")} now gives correct results for
       \code{diag()} terms and for homogeneous \code{cs()} and
       \code{ar1()} terms (it recycled \code{theta}, with a warning, for

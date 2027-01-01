@@ -166,3 +166,31 @@ test_that("autoscale with a single predictor column (GH #1077)", {
   expect_equal(simulate(m1, newdata = nd, seed = 1),
                simulate(m0, newdata = nd, seed = 1), tolerance = 1e-5)
 })
+
+test_that("autoscale with rank deficiency or without an intercept", {
+  set.seed(20270101)
+  dd <- transform(sleepstudy, x = runif(nrow(sleepstudy), 1, 100),
+                  z = 0)
+  forms <- list(
+    ## rank-deficient (including an all-zero column)
+    Reaction ~ Days + I(2 * Days) + x + z + (1 | Subject),
+    ## no intercept
+    Reaction ~ 0 + Days + (1 | Subject),
+    Reaction ~ 0 + Days + x + (1 | Subject),
+    ## intercept only
+    Reaction ~ 1 + (1 | Subject))
+  for (f in forms) {
+    m0 <- suppressMessages(lmer(f, dd))
+    m1 <- suppressMessages(update(m0, control = lmerControl(autoscale = TRUE)))
+    expect_equal(fixef(m1), fixef(m0), tolerance = 1e-5)
+    ## explicit methods: merDeriv (loaded by other tests) overrides vcov()
+    v0 <- lme4:::vcov.merMod(m0)
+    v1 <- lme4:::vcov.merMod(m1)
+    expect_equal(as.matrix(v1), as.matrix(v0), tolerance = 1e-5)
+    expect_equal(v1@factors$correlation, v0@factors$correlation,
+                 tolerance = 1e-5)
+    expect_equal(model.matrix(m1), model.matrix(m0), check.attributes = FALSE)
+    expect_equal(predict(m1, dd[1:3, ]), predict(m0, dd[1:3, ]),
+                 tolerance = 1e-5)
+  }
+})
