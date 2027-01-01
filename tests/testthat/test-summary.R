@@ -155,3 +155,14 @@ test_that("glmer(): back transform matches similar model", {
                         tolerance = 1e-4))
 })
 
+
+test_that("autoscale with a single predictor column (GH #1077)", {
+  m0 <- lmer(Reaction ~ Days + (Days | Subject), sleepstudy)
+  m1 <- update(m0, control = lmerControl(autoscale = TRUE))
+  nd <- data.frame(Days = c(0, 9), Subject = "308")
+  expect_equal(fixef(m1), fixef(m0), tolerance = 1e-6)
+  expect_equal(coef(summary(m1)), coef(summary(m0)), tolerance = 1e-5)
+  expect_equal(predict(m1, nd), predict(m0, nd), tolerance = 1e-6)
+  expect_equal(simulate(m1, newdata = nd, seed = 1),
+               simulate(m0, newdata = nd, seed = 1), tolerance = 1e-5)
+})

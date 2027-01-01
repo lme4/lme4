@@ -989,6 +989,11 @@ fixef.merMod <- function(object, add.dropped = FALSE, noScale = NULL, ...) {
     if(is.null(noScale) || (!is.null(noScale) && !noScale)){
       if (!is.null(sc <- attr(X, "scaled:scale"))) {
         ce <- attr(X, "scaled:center")
+        ## objects saved by lme4 <= 2.1-1 with a single scaled column
+        ## have unnamed attributes (GH #1077)
+        if (is.null(names(sc))) {
+          names(sc) <- names(ce) <- setdiff(names(ff), "(Intercept)")
+        }
         ## modifying intercept
         if ("(Intercept)" %in% names(ff)) {
           intercept_shift <- sum((ff[names(sc)] * ce[names(sc)]) / sc[names(sc)])

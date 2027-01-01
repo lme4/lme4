@@ -440,7 +440,9 @@ mkFormula <- function(formula, mc, data, contrasts, control,
     ## Scaling (if autoscale is on...)
     if (!is.null(control$autoscale) && control$autoscale) {
         if ("(Intercept)" %in% colnames(X)) {
-            X_scaled <- scale(X[, -1])
+            ## drop=FALSE: unscaling matches on the column names of scale()'s
+            ## attributes, which are lost if a single column drops to a vector
+            X_scaled <- scale(X[, -1, drop = FALSE])
             X[, -1] <- X_scaled
         } else {
             X_scaled <- scale(X)
